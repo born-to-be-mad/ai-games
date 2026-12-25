@@ -257,11 +257,47 @@
     store(CUR, S);
     drawTest();
   }
+  /* ---------- countdown to the exams ---------- */
+  const DIAL = [['d', 90, 'дней'], ['h', 73, 'часов'], ['m', 56, 'минут'], ['s', 39, 'секунд']];
+  const WORDS = { d: ['день', 'дня', 'дней'], h: ['час', 'часа', 'часов'], m: ['минута', 'минуты', 'минут'], s: ['секунда', 'секунды', 'секунд'] };
+  const FULL = { d: 70, h: 24, m: 60, s: 60 }; // the day ring is full ten weeks before the exam
+  const examAt = k => Date.parse(SUBJ[k].date + 'T09:00:00+02:00'); // 9:00 in Vilnius, winter time
+  let countTimer = 0;
+  function countdowns() {
+    const cards = ['lit', 'math'].filter(k => examAt(k) > Date.now()).map(k => `<section class="count ${k}" data-count="${k}" role="group" aria-label="До экзамена: ${SUBJ[k].name}, ${dayRu(SUBJ[k].date)}">
+      <svg viewBox="0 0 200 200" aria-hidden="true">${DIAL.map(([u, r]) => `<circle class="rail" cx="100" cy="100" r="${r}"/><circle class="arc ${u}" data-arc="${u}" cx="100" cy="100" r="${r}" pathLength="100"/>`).join('')}</svg>
+      <div><h2>${SUBJ[k].name}</h2><p class="small muted">${dayRu(SUBJ[k].date)}, 9:00</p>
+      <div class="units">${DIAL.map(([u, , w]) => `<span class="unit ${u}"><b data-num="${u}"></b><small data-word="${u}">${w}</small></span>`).join('')}</div></div></section>`);
+    return cards.length ? `<div class="counts">${cards.join('')}</div>` : '';
+  }
+  function runCountdowns() {
+    clearInterval(countTimer);
+    const step = () => {
+      const list = $$('[data-count]');
+      if (!list.length) return clearInterval(countTimer);
+      for (const c of list) {
+        const t = Math.max(0, Math.floor((examAt(c.dataset.count) - Date.now()) / 1000));
+        const v = { d: Math.floor(t / 86400), h: Math.floor(t / 3600) % 24, m: Math.floor(t / 60) % 60, s: t % 60 };
+        for (const u in v) {
+          const n = $(`[data-num="${u}"]`, c);
+          if (n.textContent === String(v[u])) continue;
+          n.textContent = v[u];
+          n.classList.remove('pop');
+          void n.offsetWidth; // restart the animation
+          n.classList.add('pop');
+          $(`[data-word="${u}"]`, c).textContent = plural(v[u], ...WORDS[u]);
+          $(`[data-arc="${u}"]`, c).style.strokeDasharray = `${Math.min(100, v[u] / FULL[u] * 100)} 100`;
+        }
+      }
+    };
+    step();
+    countTimer = setInterval(step, 1000);
+  }
+
   /* ---------- home ---------- */
   let pickS = 'math', pickM = 'exam';
   function viewHome() {
-    const all = history_(), cur = load(CUR, null), today = new Date(dayKey(Date.now()));
-    const left = k => Math.round((new Date(SUBJ[k].date) - today) / 864e5);
+    const all = history_(), cur = load(CUR, null);
     const n = pickS === 'math' ? MATH_VARIANTS : LIT_VARIANTS;
     const past = v => all.filter(a => a.subject === pickS && a.variant === v && a.status !== 'stopped');
     let first = 1; while (first <= n && past(first).length) first++;
@@ -271,7 +307,8 @@
       return `<label class="opt"><input type="radio" name="v" value="${v}" ${v === first ? 'checked' : ''}><b>Вариант ${v}</b><span>${p.length ? `пройден ${p.length} ${plural(p.length, 'раз', 'раза', 'раз')}, лучший ${best}%` : 'ещё не решал'}</span></label>`;
     }).join('') + (pickS === 'math' ? `<label class="opt"><input type="radio" name="v" value="0" ${first ? '' : 'checked'}><b>Новые числа</b><span>каждый раз другой тест</span></label>` : '');
     app.innerHTML = `<div class="stack">
-      <div><h1>Готовимся к проверке за 4 класс</h1><p class="muted">${['lit', 'math'].map(k => { const d = left(k); return d > 0 ? `${SUBJ[k].name}: ${dayRu(SUBJ[k].date)}, через ${d} ${plural(d, 'день', 'дня', 'дней')}` : ''; }).filter(Boolean).join(' · ')}</p></div>
+      <div><h1>Готовимся к проверке за 4 класс</h1></div>
+      ${countdowns()}
       ${cur ? `<div class="note"><span>Есть незаконченный тест: ${SUBJ[cur.subject].name}, ${MODE[cur.mode].name.toLowerCase()}.</span><div class="row"><button class="btn" data-act="resume">Продолжить</button><button class="btn" data-act="stop">Завершить и записать</button></div></div>` : ''}
       <form class="stack" id="setup">
         <fieldset class="pick"><legend>Предмет</legend>${['math', 'lit'].map(k => `<label class="opt"><input type="radio" name="s" value="${k}" ${pickS === k ? 'checked' : ''}><b>${SUBJ[k].name}</b><span>${k === 'math' ? '20 заданий, 30 баллов' : '25 вопросов по 1 баллу, два текста'}</span></label>`).join('')}</fieldset>
@@ -279,6 +316,7 @@
         <fieldset class="pick vars"><legend>Вариант</legend>${vars}</fieldset>
         <button class="btn main">Начать тест</button>
       </form></div>`;
+    runCountdowns();
   }
 
   /* ---------- result ---------- */
