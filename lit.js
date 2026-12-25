@@ -1,4 +1,4 @@
-// Lithuanian: 3 original variants, 25 questions worth 1 point each
+// Lithuanian: 6 original variants, 25 questions worth 1 point each
 // (reading 15, text composition 5, language knowledge 5).
 (function (root) {
   'use strict';
@@ -213,7 +213,197 @@ Gandrai ėda varles, peles, sliekus ir vabzdžius. Jiems reikia drėgnų pievų.
     ],
   };
 
-  const VARIANTS = [V1, V2, V3];
+  const V4 = {
+    t1: ['Kas beldžia palėpėje?', `Penktadienį Paulius liko nakvoti pas senelį. Sename mediniame name viskas girgždėjo: grindys, durys ir net senelio kėdė. Prieš miegą jiedu gėrė liepžiedžių arbatą ir žaidė šaškėmis.
+Vidurnaktį berniukas pabudo. Tuk, tuk, tuk! Kažkas beldė palėpėje. Pauliaus širdis ėmė šokinėti kaip varlė.
+– Seneli, ten vaiduoklis! – sušnibždėjo jis.
+– Vaiduokliai nebeldžia, – nusižiovavo senelis. – Imk žibintuvėlį. Eisime susipažinti.
+Jiedu tyliai užlipo laiptais. Paulius drebančia ranka apšvietė kampus. Palėpėje stovėjo skrynia, kabėjo seni paltai, o vėjas daužė atsegtą langinę.
+– Štai tavo vaiduoklis, – nusijuokė senelis.
+Paulius pats užkabino langinės kabliuką. Pasidarė taip tylu, kad girdėjosi, kaip apačioje tiksi laikrodis.
+Rytą berniukas pakabino ant palėpės durų raštelį: „Vaiduokliams beldimas draudžiamas.“`],
+    t2: ['Tylioji medžiotoja', `Naktį miške medžioja pelėda. Jos plunksnos minkštos, todėl ji skrenda beveik be garso, ir pelė pavojaus neišgirsta.
+Pelėdos akys didelės ir gerai mato prieblandoje. Tačiau pasukti akių į šoną paukštis negali. Todėl pelėda suka visą galvą, ir taip toli, kad pamato net tai, kas yra už nugaros.
+Dar svarbesnė jai klausa. Pelėda išgirsta, kaip po lapais ar sniegu krebžda pelė. Net visiškoje tamsoje ji tiksliai žino, kur leistis ir kada ištiesti aštrius nagus.
+Mažą grobį pelėda praryja visą. Kaulų ir kailio suvirškinti ji negali, todėl vėliau išspjauna juos kaip kietą gumulėlį. Radę tokių gumulėlių po medžiu, gamtininkai supranta, kad čia ilsisi pelėda.`, [['Naminė pelėda', 'apie 38 cm ilgio'], ['Išskleisti sparnai', 'apie 1 m'], ['Medžioja', 'naktį'], ['Lizdas', 'dažniausiai medžio drevėje']]],
+    qs: [
+      one(R, 'Teksto detalės', 'Kur Paulius nakvojo?', ['Pas senelį.', 'Pas draugą.', 'Miške.', 'Palėpėje.'],
+        ['Perskaityk pirmą sakinį.'], 'Pirmame sakinyje parašyta, kad Paulius liko nakvoti pas senelį. Į palėpę jis tik užlipo.'),
+      order(R, 'Įvykių seka', 'Surikiuok įvykius taip, kaip jie vyko.', ['Paulius išgirdo beldimą.', 'Senelis liepė paimti žibintuvėlį.', 'Paulius su seneliu užlipo į palėpę.', 'Paulius užkabino langinės kabliuką.', 'Paulius parašė raštelį.'],
+        ['Pradėk nuo vidurnakčio, baik rytu.', 'Žibintuvėlio reikėjo dar prieš lipant laiptais.'], 'Beldimas pažadino Paulių, senelis liepė imti žibintuvėlį, jiedu užlipo, Paulius užkabino langinę, o rytą pakabino raštelį.'),
+      one(R, 'Priežastis ir pasekmė', 'Kas iš tikrųjų beldė palėpėje?', ['Vėjo daužoma langinė.', 'Senas laikrodis.', 'Vaiduoklis.', 'Senelio kėdė.'],
+        ['Ką Paulius pamatė, kai apšvietė palėpę?'], 'Langinė buvo atsegta, ir ją daužė vėjas.'),
+      word(R, 'Teksto detalės', 'Kurią savaitės dieną Paulius atvyko pas senelį? Įrašyk vieną žodį.', ['penktadienį', 'penktadienis', 'penktadieni'],
+        ['Tai pirmas teksto žodis.'], 'Tekstas prasideda žodžiu „Penktadienį“.'),
+      one(R, 'Vaizdingi posakiai', 'Ką reiškia posakis „širdis ėmė šokinėti kaip varlė“?', ['Paulius labai išsigando.', 'Paulius sapnavo varlę.', 'Paulius labai apsidžiaugė.', 'Paulius greitai bėgo.'],
+        ['Kaip plaka širdis, kai naktį išgirsti keistą garsą?'], 'Išsigandus širdis plaka greitai ir stipriai, todėl ji lyginama su šokinėjančia varle.'),
+      one(R, 'Veikėjai', 'Koks buvo senelis?', ['Ramus ir linksmas.', 'Piktas ir griežtas.', 'Bailus.', 'Išsiblaškęs ir liūdnas.'],
+        ['Kaip senelis kalbėjo apie vaiduoklį?'], 'Senelis neišsigando, pajuokavo ir nusijuokė, taigi buvo ramus ir linksmas.'),
+      one(R, 'Pagrindinė mintis', 'Kuris sakinys geriausiai nusako pagrindinę teksto mintį?', ['Baimė dingsta, kai sužinai, kas ją sukėlė.', 'Senuose namuose nakvoti negalima.', 'Langines reikia dažyti.', 'Naktį geriausia lipti laiptais.'],
+        ['Kada Paulius nustojo bijoti?'], 'Paulius nustojo bijoti, kai pamatė, kad beldė tik langinė.'),
+      one(R, 'Įrodymai tekste', 'Kuris sakinys rodo, kad rytą Paulius jau nebebijojo?', ['Pakabino juokingą raštelį ant palėpės durų.', 'Drebančia ranka apšvietė kampus.', 'Vidurnaktį pabudo.', 'Sušnibždėjo: „Seneli, ten vaiduoklis!“'],
+        ['Kuris veiksmas vyko rytą?'], 'Kas juokauja apie vaiduoklius, tas jų nebebijo. Kiti sakiniai pasakoja apie naktį.'),
+      one(R, 'Teksto esmė', 'Apie ką pasakoja antrasis tekstas?', ['Kaip pelėda medžioja ir kas jai padeda.', 'Kaip prisijaukinti pelėdą.', 'Kodėl pelės gyvena po sniegu.', 'Kaip pelėda augina jauniklius.'],
+        ['Prisimink teksto pavadinimą.'], 'Tekste aiškinama, kaip pelėdai medžioti padeda plunksnos, akys ir klausa.'),
+      some(R, 'Teiginių tikrinimas', 'Pažymėk du teiginius, kurie atitinka tekstą.', ['Pelėda skrenda beveik be garso.', 'Pelėda gali toli pasukti galvą.'], ['Pelėda gerai suvirškina kaulus.', 'Pelėda medžioja vidurdienį.'],
+        ['Kiekvieną teiginį surask tekste.', 'Ką pelėda daro su kaulais ir kailiu?'], 'Pelėda skrenda tyliai ir toli suka galvą. Kaulų ji nesuvirškina, o medžioja naktį.'),
+      one(R, 'Priežastis ir pasekmė', 'Kodėl pelėda suka visą galvą?', ['Ji negali pasukti akių į šoną.', 'Ji nori išgąsdinti peles.', 'Jai skauda kaklą.', 'Ji blogai girdi.'],
+        ['Rask žodį „todėl“ antroje pastraipoje.'], 'Pelėda negali pasukti akių, todėl suka visą galvą.'),
+      word(R, 'Teksto detalės', 'Kas pelėdai dar svarbiau už akis? Įrašyk vieną žodį iš teksto.', ['klausa', 'klausą', 'ausys'],
+        ['Skaityk trečią pastraipą.'], 'Tekste parašyta: „Dar svarbesnė jai klausa.“'),
+      one(R, 'Išvados', 'Ką gamtininkas gali suprasti, radęs po medžiu gumulėlių iš kaulų ir kailio?', ['Tame medyje ilsisi pelėda.', 'Medis serga.', 'Čia žiemoja ežys.', 'Pelės čia stato lizdus.'],
+        ['Perskaityk paskutinį sakinį.'], 'Tokius gumulėlius išspjauna pelėda, vadinasi, ji čia ilsisi.'),
+      one(R, 'Informacija lentelėje', 'Kur dažniausiai būna naminės pelėdos lizdas? Remkis lentele.', ['Medžio drevėje.', 'Ant žemės.', 'Nendrėse prie ežero.', 'Po sniegu.'], ['Ieškok eilutės „Lizdas“.'], 'Lentelėje parašyta: dažniausiai medžio drevėje.'),
+      one(R, 'Tekstų lyginimas', 'Kas sieja abu tekstus?', ['Abiejuose svarbūs nakties garsai.', 'Abiejuose veikia senelis.', 'Abiejuose vyksta vaidinimas.', 'Abiejuose pasakojama apie vasarą.'],
+        ['Ką naktį išgirdo Paulius? Ką naktį išgirsta pelėda?'], 'Paulius naktį išgirdo beldimą, o pelėda naktį klausosi pelių.'),
+      order(W, 'Teksto komponavimas', 'Įsivaizduok, kad palieki raštelį mamai. Sudėk jį iš eilės. Dvi kortelės netinka.', ['Mama,', 'išėjau su Luku į biblioteką.', 'Ten grąžinsiu knygas ir pasiimsiu naujų.', 'Namo grįšiu 17 valandą.', 'Jei vėluosiu, paskambinsiu.', 'Gustė'],
+        ['Raštelis prasideda kreipiniu, o baigiasi vardu.', '„Ten“ – kur? Vieta turi būti paminėta anksčiau.'], 'Kreipinys, kur išėjau, ką ten veiksiu, kada grįšiu, ką darysiu, jei vėluosiu, vardas.', ['Pelėda medžioja naktį.', 'Kviečiame į spektaklį!']),
+      gaps('Rišlus tekstas', 'Nutempk į tekstą tinkamus žodžius. Dvi kortelės liks.', 'Norėjome važiuoti dviračiais, {0} pradėjo lyti. {1} nusprendėme žaisti namuose. Žaidėme tol, {2} išlindo saulė.',
+        ['bet', 'Todėl', 'kol'], ['arba', 'Nes'],
+        ['Pirmas žodis rodo, kad planas nepavyko.', 'Lietus – priežastis, žaidimas namuose – pasekmė.'], 'Norėjome važiuoti, bet pradėjo lyti. Todėl žaidėme namuose tol, kol išlindo saulė.'),
+      odd(['Senelio sode auga trys obelys.', 'Rudenį ant jų noksta raudoni obuoliai.', 'Iš obuolių verdame uogienę.', 'Autobusas atvyksta aštuntą valandą.'], 3, 'Visas tekstas pasakoja apie obelis ir obuolius, o autobusas čia netinka.'),
+      parts('Vieną žiemos popietę Liepa ir Jonas nuėjo prie tvenkinio.', 'Ant ledo jie pamatė įstrigusią antį. Vaikai iškart paskambino gelbėtojams.', 'Antis nuskrido, o gelbėtojai padėkojo vaikams už pagalbą.'),
+      match(W, 'Rašyba', 'Kokios raidės trūksta? Sujunk linija žodį su raide.', [['žibint_vėlis', 'u'], ['l_pa (medis)', 'ie'], ['p_lė', 'e']],
+        ['Pasakyk žodį lėtai ir įsiklausyk į balsį.', 'Medžio pavadinime girdime dvibalsį.'], 'Rašome: žibintuvėlis, liepa, pelė.'),
+      one(K, 'Garsai', 'Kuriame žodyje yra dvibalsis?', ['duona', 'katė', 'varna', 'ledas'],
+        ['Dvibalsiai yra: ai, au, ei, ui, ie, uo.'], 'Žodyje „duona“ yra dvibalsis „uo“.'),
+      match(K, 'Kalbos dalys', 'Kuri tai kalbos dalis?', [['palėpė', 'daiktavardis'], ['tylus', 'būdvardis'], ['užlipo', 'veiksmažodis'], ['ji', 'įvardis']],
+        ['Kas? – daiktavardis. Koks? – būdvardis. Ką padarė? – veiksmažodis.', 'Įvardis pavaduoja vardą arba daiktavardį.'], 'Kas? palėpė – daiktavardis. Koks? tylus – būdvardis. Ką padarė? užlipo – veiksmažodis. „Ji“ – įvardis.'),
+      one(K, 'Sakinių rūšys', 'Kurio sakinio gale reikia rašyti klaustuką?', ['Kas naktį beldė į langą', 'Užkabink langinę', 'Naktį pūtė vėjas', 'Senelis paėmė žibintuvėlį'],
+        ['Kuriuo sakiniu norima ką nors sužinoti?'], '„Kas naktį beldė į langą?“ – klausiamasis sakinys.'),
+      subject('Pelėda suka didelę galvą.', [['Pelėda', 'veiksnys'], ['suka', 'tarinys']], 'Kas suka? Pelėda – veiksnys. Ką veikia pelėda? Suka – tarinys.'),
+      endings('pelėda', 'pelėd', [['Ko?', 'os'], ['Kam?', 'ai'], ['Ką?', 'ą'], ['Kuo?', 'a'], ['Kur?', 'oje']], 'Pelėdos, pelėdai, pelėdą, pelėda, pelėdoje.'),
+    ],
+  };
+
+  const V5 = {
+    t1: ['Ruda dėmė', `Gabija skaitė bibliotekos knygą ir gėrė kakavą. Staiga katinas užšoko ant stalo, puodelis apvirto, ir ant 32 puslapio išplito ruda dėmė.
+Mergaitė valė ją servetėle, džiovino plaukų džiovintuvu, bet dėmė niekur nedingo. Dabar ji buvo panaši į rudą debesį su dviem ausimis.
+„Gal niekas nepastebės?“ – pagalvojo Gabija ir įkišo knygą giliai į kuprinę. Visą savaitę kuprinė atrodė sunki kaip akmuo.
+Pirmadienį ji neištvėrė ir nuėjo į biblioteką.
+– Aš sugadinau knygą, – tyliai pasakė ji.
+Bibliotekininkė ponia Rasa pavartė puslapius ir šyptelėjo.
+– Ačiū, kad pasakei. Ar moki klijuoti?
+Visą popietę jos kartu taisė suplyšusias knygas. Gabija suklijavo net septynias. Namo ji ėjo pasišokinėdama, nors kuprinėje gulėjo trys naujos knygos.`],
+    t2: ['Antrasis popieriaus gyvenimas', `Senas sąsiuvinis nėra šiukšlė. Iš jo galima pagaminti naują popierių. Taip atsiranda laikraščiai, kiaušinių dėklai ir kartoninės dėžės.
+Surinktas popierius vežamas į gamyklą. Ten jis sumaišomas su vandeniu ir virsta tiršta koše. Iš košės išrenkamos sąvaržėlės, išplaunami dažai. Tada masė plonai paskleidžiama, nusausinama ir išdžiovinama.
+Popierių sudaro smulkūs medienos pluošteliai. Kaskart perdirbant jie trumpėja, todėl tą patį popierių galima perdirbti tik kelis kartus.
+Ne kiekvienas popierius tinka. Riebaluota picos dėžutė ar šlapia servetėlė sugadintų visą košę, todėl jų į popieriaus konteinerį mesti negalima.
+Rūšiuodami popierių taupome medžius ir vandenį.`, [['Mėlynas konteineris', 'popierius'], ['Geltonas konteineris', 'plastikas ir metalas'], ['Žalias konteineris', 'stiklas']]],
+    qs: [
+      one(R, 'Teksto detalės', 'Kas apvertė puodelį?', ['Katinas.', 'Gabija.', 'Ponia Rasa.', 'Vėjas.'],
+        ['Kas užšoko ant stalo?'], 'Katinas užšoko ant stalo, ir puodelis apvirto.'),
+      order(R, 'Įvykių seka', 'Surikiuok įvykius taip, kaip jie vyko.', ['Ant knygos išsiliejo kakava.', 'Gabija valė dėmę servetėle.', 'Gabija paslėpė knygą kuprinėje.', 'Gabija prisipažino bibliotekininkei.', 'Gabija klijavo suplyšusias knygas.'],
+        ['Kada Gabija nuėjo į biblioteką: prieš paslėpdama knygą ar po to?', 'Klijuoti pasiūlė ponia Rasa.'], 'Kakava išsiliejo, Gabija valė dėmę, paslėpė knygą, po savaitės prisipažino ir padėjo taisyti knygas.'),
+      one(R, 'Priežastis ir pasekmė', 'Kodėl Gabija paslėpė knygą kuprinėje?', ['Tikėjosi, kad dėmės niekas nepastebės.', 'Norėjo ją paskaityti mokykloje.', 'Saugojo ją nuo katino.', 'Norėjo ją padovanoti.'],
+        ['Ką Gabija pagalvojo?'], 'Ji pagalvojo: „Gal niekas nepastebės?“'),
+      word(R, 'Teksto detalės', 'Kiek knygų suklijavo Gabija? Įrašyk skaičių arba žodį.', ['7', 'septynias', 'septynios', 'septynis'],
+        ['Tekste yra keli skaičiai. Kuris pasako apie klijavimą?'], 'Gabija suklijavo net septynias knygas. 32 yra puslapio numeris.'),
+      one(R, 'Vaizdingi posakiai', 'Kodėl kuprinė Gabijai „atrodė sunki kaip akmuo“?', ['Gabiją slėgė kaltė.', 'Kuprinėje buvo akmenų.', 'Knyga labai storai įrišta.', 'Kuprinė buvo šlapia.'],
+        ['Ar kuprinė tikrai pasidarė sunkesnė?'], 'Gabija jautėsi kalta, todėl net viena knyga jai atrodė sunki.'),
+      one(R, 'Veikėjai', 'Kokia pasirodė ponia Rasa?', ['Supratinga.', 'Pikta.', 'Išsigandusi.', 'Tingi.'],
+        ['Kaip ji sutiko Gabijos prisipažinimą?'], 'Ponia Rasa nesibarė, padėkojo už tiesą ir pasiūlė kartu taisyti knygas.'),
+      one(R, 'Pagrindinė mintis', 'Kuris sakinys geriausiai nusako pagrindinę teksto mintį?', ['Pasakius tiesą, palengvėja.', 'Kakavą gerti nesveika.', 'Katinų namuose laikyti nereikia.', 'Knygas skaityti pavojinga.'],
+        ['Palygink, kaip Gabija jautėsi prieš prisipažindama ir po to.'], 'Kol slėpė, Gabijai buvo sunku. Pasakiusi tiesą, ji namo ėjo pasišokinėdama.'),
+      some(R, 'Įrodymai tekste', 'Pažymėk du sakinius, kurie rodo, kad Gabija bandė ištaisyti klaidą.', ['Valė dėmę servetėle.', 'Popietę taisė suplyšusias knygas.'], ['Gėrė kakavą.', 'Įkišo knygą giliai į kuprinę.'],
+        ['Slėpti ir taisyti – ne tas pats.'], 'Gabija dėmę valė, o vėliau padėjo taisyti kitas knygas. Įkišusi knygą į kuprinę, ji klaidą tik slėpė.'),
+      one(R, 'Teksto tikslas', 'Ką autorius nori paaiškinti antruoju tekstu?', ['Kaip iš seno popieriaus gaunamas naujas.', 'Kaip rašyti į sąsiuvinį.', 'Kaip kepti picą.', 'Kaip auginti medžius.'],
+        ['Prisimink teksto pavadinimą.'], 'Tekste aiškinama, kaip senas popierius virsta nauju ir kodėl verta jį rūšiuoti.'),
+      order(R, 'Veiksmų seka', 'Surikiuok, kas gamykloje daroma su senu popieriumi.', ['Popierius sumaišomas su vandeniu.', 'Išrenkamos sąvaržėlės ir išplaunami dažai.', 'Masė plonai paskleidžiama.', 'Popierius išdžiovinamas.'],
+        ['Skaityk antrą pastraipą sakinys po sakinio.', 'Žodis „tada“ rodo, kas vyksta vėliau.'], 'Pirmiausia gaunama košė, ji išvaloma, paskleidžiama ir galiausiai išdžiovinama.'),
+      one(R, 'Priežastis ir pasekmė', 'Kodėl to paties popieriaus negalima perdirbti be galo?', ['Pluošteliai kaskart trumpėja.', 'Baigiasi vanduo.', 'Popierius pasidaro per sunkus.', 'Sąvaržėlės surūdija.'],
+        ['Rask žodį „todėl“ trečioje pastraipoje.'], 'Perdirbant pluošteliai trumpėja, todėl popierius tinka tik kelis kartus.'),
+      word(R, 'Teksto detalės', 'Kuo virsta su vandeniu sumaišytas popierius? Įrašyk vieną žodį.', ['koše', 'košė', 'kose', 'mase'],
+        ['Skaityk antrą pastraipą. Žodis „tiršta“ yra šalia atsakymo.'], 'Popierius virsta tiršta koše.'),
+      one(R, 'Išvados', 'Ką iš šių daiktų galima mesti į popieriaus konteinerį?', ['Seną laikraštį.', 'Riebaluotą picos dėžutę.', 'Šlapią servetėlę.', 'Plastikinį butelį.'],
+        ['Kas sugadintų popieriaus košę?'], 'Riebaluotas ir šlapias popierius netinka, plastikui skirtas kitas konteineris. Tinka laikraštis.'),
+      one(R, 'Informacija lentelėje', 'Į kokios spalvos konteinerį mesti stiklainį? Remkis lentele.', ['Į žalią.', 'Į mėlyną.', 'Į geltoną.', 'Į raudoną.'], ['Iš ko pagamintas stiklainis?'], 'Stiklainis yra stiklinis, o stiklui skirtas žalias konteineris.'),
+      one(R, 'Tekstų lyginimas', 'Kokia mintis sieja abu tekstus?', ['Sugadintą ar seną daiktą dažnai galima pataisyti ar panaudoti dar kartą.', 'Skaityti reikia tik bibliotekoje.', 'Visi konteineriai vienodi.', 'Gyvūnai mėgsta knygas.'],
+        ['Ką Gabija darė su suplyšusiomis knygomis? Kas daroma su senu popieriumi?'], 'Gabija taisė knygas, o senas popierius tampa nauju.'),
+      order(W, 'Teksto komponavimas', 'Įsivaizduok, kad rašai skelbimą apie knygų mainus. Sudėk jį iš eilės. Dvi kortelės netinka.', ['Knygų mainai!', 'Kviečiame visus mokinius pasikeisti perskaitytomis knygomis.', 'Mainai vyks trečiadienį 13 valandą mokyklos bibliotekoje.', 'Atsinešk bent vieną tvarkingą knygą.', '4b klasės mokiniai'],
+        ['Skelbimas prasideda pavadinimu, o baigiasi autoriais.', 'Pirmiausia pasakoma, kas vyks, paskui – kada ir kur.'], 'Pavadinimas, kvietimas, laikas ir vieta, ką atsinešti, autoriai.', ['Mieli seneliai!', 'Vakar mano katinas ilgai miegojo.']),
+      gaps('Žodžių formos', 'Nutempk į tekstą tinkamas žodžių formas. Trys kortelės liks.', 'Vakar mokykloje rinkome seną {0}. Mūsų klasė atnešė tris {1} laikraščių. Rytoj viską {2} į konteinerį.',
+        ['popierių', 'dėžes', 'nunešime'], ['popierius', 'dėžės', 'nunešėme'],
+        ['Rinkome ką? Atnešė ką?', 'Rytoj – tai dar tik bus.'], 'Rinkome (ką?) popierių, atnešė (ką?) dėžes. Rytoj (ką darysime?) nunešime.'),
+      odd(['Mūsų mokyklos biblioteka labai jauki.', 'Prie langų stovi minkšti foteliai.', 'Žvejas pagavo didelę lydeką.', 'Ant lentynų surikiuotos spalvingos knygos.'], 2, 'Visas tekstas pasakoja apie biblioteką, o žvejas čia netinka.'),
+      parts('Rudenį Tomas gavo dovanų mažą kaktusą.', 'Tomas kaktusą laistė kasdien, ir šis ėmė pūti. Berniukas paklausė patarimo gėlininkės.', 'Dabar kaktusas laistomas retai ir pagaliau pražydo.'),
+      one(W, 'Didžiosios raidės', 'Kuriame sakinyje visos didžiosios raidės parašytos taisyklingai?', ['Gabija gyvena Kaune prie Nemuno.', 'Gabija gyvena kaune prie Nemuno.', 'gabija gyvena Kaune prie nemuno.', 'Gabija Gyvena Kaune prie Nemuno.'],
+        ['Vardus, miestų ir upių pavadinimus rašome didžiąja raide.'], 'Gabija – vardas, Kaunas – miestas, Nemunas – upė. „Gyvena“ rašome mažąja raide.'),
+      word(K, 'Skiemenys', 'Kiek skiemenų yra žodyje „servetėlė“? Įrašyk skaičių.', ['4', 'keturi'],
+        ['Suplok delnais kiekvieną skiemenį.', 'Skiemenų tiek, kiek žodyje balsių arba dvibalsių.'], 'ser-ve-tė-lė: keturi skiemenys.'),
+      match(K, 'Linksniai', 'Kuris tai vienaskaitos linksnis?', [['puodelis', 'vardininkas'], ['puodelio', 'kilmininkas'], ['puodeliui', 'naudininkas'], ['puodelį', 'galininkas']],
+        ['Klausk: kas? ko? kam? ką?', 'Klausimai eina ta pačia tvarka: vardininkas, kilmininkas, naudininkas, galininkas.'], 'Kas? puodelis – vardininkas. Ko? puodelio – kilmininkas. Kam? puodeliui – naudininkas. Ką? puodelį – galininkas.'),
+      some(K, 'Veiksmažodžio laikai', 'Pažymėk tris būsimojo laiko veiksmažodžius.', ['skaitys', 'suklijuos', 'nuneš'], ['skaitė', 'klijuoja', 'nešti', 'nešdavo'],
+        ['Klausk: ką darys? ką padarys?'], 'Ką darys? Skaitys, suklijuos, nuneš – būsimasis laikas.'),
+      subject('Mergaitė taisė suplyšusią knygą.', [['Mergaitė', 'veiksnys'], ['taisė', 'tarinys']], 'Kas taisė? Mergaitė – veiksnys. Ką veikė mergaitė? Taisė – tarinys.'),
+      some(K, 'Giminiški žodžiai', 'Pažymėk tris giminiškus žodžius, tai yra žodžius su ta pačia šaknimi.', ['lapas', 'lapelis', 'lapuotas'], ['lapė', 'lempa', 'lopas'],
+        ['Giminiški žodžiai panašūs ne tik raidėmis, bet ir reikšme.', 'Kurie žodžiai susiję su medžio lapu?'], 'Šaknis „lap-“: lapas, lapelis, lapuotas. Žodis „lapė“ skamba panašiai, bet reiškia gyvūną.'),
+    ],
+  };
+
+  const V6 = {
+    t1: ['Du numeriai', `Adomas ruošėsi rudens bėgimui visą mėnesį. Jis svajojo aplenkti Kajų iš gretimos klasės, kuris visada laimėdavo. Net vakarais, kai lijo, berniukas apibėgdavo du ratus aplink namą.
+Šeštadienį prie starto linijos susirinko trisdešimt vaikų. Švilpukas – ir visi pasileido miško taku. Adomas bėgo lengvai kaip vėjas. Prieš paskutinį posūkį priekyje liko tik Kajus.
+Staiga Kajus užkliuvo už šaknies ir pargriuvo. Kelias buvo laisvas! Adomas prabėgo pro šalį, bet po kelių žingsnių sustojo ir grįžo.
+– Bėk, tu laimėsi! – sudejavo Kajus, laikydamasis už kelio.
+– Vienam laimėti neįdomu, – atsakė Adomas ir ištiesė ranką.
+Finišą jiedu pasiekė paskutiniai, susikabinę už pečių. Žiūrovai plojo garsiau negu nugalėtojui.
+Namie Adomas prisegė prie sienos du numerius: savo ir Kajaus.`],
+    t2: ['Upių statybininkai', `Bebras – vienas darbščiausių mūsų upių gyventojų. Aštriais dantimis jis nugraužia medį, o iš šakų, akmenų ir dumblo stato užtvanką.
+Kam jos reikia? Užtvanka pakelia vandenį. Tada įėjimas į bebro namus atsiduria po vandeniu, ir plėšrūnai jo nepasiekia. Jeigu vanduo užtvanką pralaužia, bebrai ją tą pačią naktį ima taisyti.
+Bebro dantys auga visą gyvenimą, todėl jam būtina nuolat graužti. Plokščia uodega padeda plaukti. Pajutęs pavojų, bebras garsiai pliaukšteli uodega per vandenį. Tai ženklas visai šeimai: nerkite!
+Kartais bebrai užtvindo laukus ir pridaro bėdos žmonėms. Tačiau jų tvenkiniuose apsigyvena varlės, žuvys ir vandens paukščiai.`, [['Svoris', 'iki 30 kg'], ['Aktyvus', 'vakare ir naktį'], ['Maistas', 'žievė, šakelės, vandens augalai'], ['Gyvena', 'šeimomis']]],
+    qs: [
+      one(R, 'Teksto detalės', 'Kiek laiko Adomas ruošėsi bėgimui?', ['Mėnesį.', 'Savaitę.', 'Metus.', 'Vieną dieną.'],
+        ['Perskaityk pirmą sakinį.'], 'Adomas ruošėsi visą mėnesį.'),
+      order(R, 'Įvykių seka', 'Surikiuok įvykius taip, kaip jie vyko.', ['Vaikai susirinko prie starto linijos.', 'Kajus užkliuvo už šaknies.', 'Adomas prabėgo pro Kajų.', 'Adomas grįžo ir ištiesė ranką.', 'Berniukai kartu pasiekė finišą.'],
+        ['Adomas sustojo ne iš karto.', 'Kas įvyko pirmiau: Kajus pargriuvo ar Adomas jį aplenkė?'], 'Vaikai susirinko, Kajus pargriuvo, Adomas prabėgo pro šalį, tada grįžo, ir finišą berniukai pasiekė kartu.'),
+      one(R, 'Priežastis ir pasekmė', 'Kodėl Kajus pargriuvo?', ['Užkliuvo už šaknies.', 'Jį pastūmė Adomas.', 'Takas buvo apledėjęs.', 'Jam atsirišo batas.'],
+        ['Ieškok žodžio „pargriuvo“.'], 'Tekste parašyta: „Kajus užkliuvo už šaknies ir pargriuvo.“'),
+      word(R, 'Teksto detalės', 'Kiek vaikų dalyvavo bėgime? Įrašyk skaičių arba žodį.', ['30', 'trisdešimt', 'trisdesimt'],
+        ['Ieškok sakinio apie starto liniją.'], 'Prie starto linijos susirinko trisdešimt vaikų.'),
+      one(R, 'Vaizdingi posakiai', 'Kuris žodžių junginys yra palyginimas?', ['lengvai kaip vėjas', 'miško taku', 'rudens bėgimui', 'prie starto linijos'],
+        ['Palyginime dažnai būna žodis „kaip“.'], 'Adomo bėgimas lyginamas su vėju: „bėgo lengvai kaip vėjas“.'),
+      some(R, 'Veikėjai', 'Pažymėk du žodžius, kurie geriausiai apibūdina Adomą.', ['geraširdis', 'draugiškas'], ['pavydus', 'tingus'],
+        ['Ką Adomas padarė, kai kelias buvo laisvas?'], 'Adomas atsisakė pergalės ir padėjo Kajui, taigi jis geraširdis ir draugiškas.'),
+      one(R, 'Pagrindinė mintis', 'Kuris sakinys geriausiai nusako pagrindinę teksto mintį?', ['Padėti kitam gali būti svarbiau negu laimėti.', 'Miške bėgioti pavojinga.', 'Laimi tas, kas ilgiausiai ruošiasi.', 'Varžybose reikia plakti rankomis.'],
+        ['Kodėl žiūrovai plojo paskutiniams?'], 'Adomas nelaimėjo, bet jo poelgis buvo gražesnis už pergalę.'),
+      one(R, 'Išvados', 'Kodėl Adomas prie sienos prisegė du numerius?', ['Norėjo prisiminti, kad finišą pasiekė su Kajumi.', 'Bėgo du kartus.', 'Kajus savo numerį pametė.', 'Rinko skaičių kolekciją.'],
+        ['Kieno buvo antrasis numeris?'], 'Vienas numeris buvo Adomo, kitas – Kajaus. Jie primena bendrą finišą.'),
+      one(R, 'Teksto esmė', 'Kodėl bebrai pavadinti upių statybininkais?', ['Jie stato užtvankas.', 'Jie stato tiltus žmonėms.', 'Jie kasa šulinius.', 'Jie neša akmenis į mišką.'],
+        ['Ką bebras daro iš šakų, akmenų ir dumblo?'], 'Bebrai iš šakų, akmenų ir dumblo stato užtvankas.'),
+      match(R, 'Teksto detalės', 'Susiek, kas bebrui kam padeda.', [['Aštrūs dantys', 'nugraužti medį'], ['Plokščia uodega', 'plaukti ir įspėti šeimą'], ['Užtvanka', 'pakelti vandenį'], ['Įėjimas po vandeniu', 'apsisaugoti nuo plėšrūnų']],
+        ['Kiekvieną daiktą surask tekste.', 'Apie uodegą skaityk trečioje pastraipoje.'], 'Dantimis graužia, uodega plaukia ir įspėja, užtvanka pakelia vandenį, o įėjimas po vandeniu saugo nuo plėšrūnų.'),
+      one(R, 'Priežastis ir pasekmė', 'Kodėl bebrui būtina nuolat graužti?', ['Jo dantys auga visą gyvenimą.', 'Jis nemoka plaukti.', 'Jis nori pažadinti šeimą.', 'Jam patinka triukšmas.'],
+        ['Rask žodį „todėl“ trečioje pastraipoje.'], 'Bebro dantys nuolat auga, todėl jis turi juos dilinti graužiant.'),
+      word(R, 'Teksto detalės', 'Kuo bebras pliaukšteli per vandenį, kai pajunta pavojų? Įrašyk vieną žodį.', ['uodega', 'uodegą'],
+        ['Ieškok žodžio „pliaukšteli“.'], 'Pajutęs pavojų, bebras pliaukšteli uodega.'),
+      one(R, 'Teiginių tikrinimas', 'Kuris teiginys <b>neatitinka</b> teksto?', ['Bebrų tvenkiniai niekam nenaudingi.', 'Bebrai kartais užtvindo laukus.', 'Užtvanka pakelia vandenį.', 'Bebras iš šakų stato užtvanką.'],
+        ['Tris teiginius tekste rasi, vieno – ne.', 'Kas apsigyvena bebrų tvenkiniuose?'], 'Tvenkiniuose apsigyvena varlės, žuvys ir paukščiai, vadinasi, jie naudingi.'),
+      one(R, 'Informacija lentelėje', 'Kada lengviausia pamatyti bebrą? Remkis lentele.', ['Vakare.', 'Vidurdienį.', 'Ryte per pusryčius.', 'Tik žiemą.'], ['Ieškok eilutės „Aktyvus“.'], 'Lentelėje parašyta, kad bebras aktyvus vakare ir naktį.'),
+      one(R, 'Tekstų lyginimas', 'Kokia mintis sieja abu tekstus?', ['Svarbu rūpintis kitais.', 'Visada reikia būti pirmam.', 'Miške gyvena tik bebrai.', 'Bėgti geriau negu plaukti.'],
+        ['Ką Adomas padarė dėl Kajaus? Ką bebras daro dėl šeimos?'], 'Adomas padėjo Kajui, o bebras įspėja savo šeimą apie pavojų.'),
+      order(W, 'Teksto komponavimas', 'Įsivaizduok, kad rašai padėkos laišką treneriui. Sudėk jį iš eilės. Dvi kortelės netinka.', ['Gerbiamas treneri,', 'dėkoju Jums už treniruotes prieš bėgimą.', 'Jūs išmokėte mane taupyti jėgas ir nepasiduoti.', 'Kitais metais vėl norėčiau treniruotis pas Jus.', 'Pagarbiai', 'Adomas'],
+        ['Laiškas prasideda kreipiniu, o baigiasi vardu.', 'Pirmiausia pasakoma, už ką dėkojama.'], 'Kreipinys, padėka, ko išmokau, ko norėčiau, atsisveikinimas, vardas.', ['Parduodami beveik nauji batai.', 'Bebras graužia medį.']),
+      gaps('Rašyba', 'Nutempk į tekstą taisyklingai parašytus žodžius. Trys kortelės liks.', 'Prie upės pamatėme nugraužtą {0}. Netoliese {1} bebras. Mes tyliai {2} už krūmo.',
+        ['medį', 'plaukė', 'atsitūpėme'], ['medi', 'plaukę', 'atsitupeme'],
+        ['Pamatėme ką? Galininko galūnėje rašoma nosinė raidė.', 'Ką veikė? Būtojo laiko galūnė yra -ė.'], 'Pamatėme (ką?) medį. Bebras (ką veikė?) plaukė. Mes atsitūpėme – su ilgąja „ū“ ir „ė“.'),
+      odd(['Mūsų klasė surengė sporto dieną.', 'Šokinėjome per virvutę ir mėtėme kamuolį.', 'Pabaigoje visi gavo po obuolį.', 'Kompiuteris stovi ant stalo.'], 3, 'Visas tekstas pasakoja apie sporto dieną, o kompiuteris čia netinka.'),
+      parts('Vasaros rytą Miglė su broliu išsiruošė uogauti.', 'Miške jie pametė taką. Miglė prisiminė, kad reikia eiti palei upelį.', 'Vakare namuose kvepėjo mėlynių pyragu.'),
+      one(W, 'Mandagus prašymas', 'Kuris sakinys tinka mandagiai paprašyti nepažįstamo praeivio pagalbos?', ['Atsiprašau, gal galėtumėte parodyti kelią į stotį?', 'Kur ta stotis?', 'Ei, rodyk kelią!', 'Man reikia į stotį, greičiau!'],
+        ['Į nepažįstamą žmogų kreipiamės „jūs“.'], 'Mandagiai pradedame žodžiu „atsiprašau“, klausiame ir kreipiamės „jūs“.'),
+      one(K, 'Garsai', 'Kuriame žodyje yra mišrusis dvigarsis?', ['kelmas', 'upė', 'duobė', 'medis'],
+        ['Mišrusis dvigarsis – balsis a, e, i, u ir l, m, n, r tame pačiame skiemenyje.', 'Skiemenuok žodžius.'], 'kel-mas: skiemenyje „kel“ yra mišrusis dvigarsis „el“. Žodyje „duobė“ – dvibalsis „uo“.'),
+      one(K, 'Žodžio dalys', 'Kuris žodis turi priešdėlį?', ['perbėgo', 'pieva', 'peilis', 'bėgikas'],
+        ['Priešdėlis yra žodžio pradžioje, prieš šaknį.', 'Kurį žodį gali pasakyti ir be pirmos dalies?'], 'per-bėgo: „per-“ yra priešdėlis, nes yra ir žodis „bėgo“.'),
+      some(K, 'Veiksmažodžio laikai', 'Pažymėk tris veiksmažodžius, kurie pasako, kas praeityje kartojosi.', ['bėgdavo', 'laimėdavo', 'plaukdavo'], ['bėgo', 'laimės', 'plaukia', 'padėti'],
+        ['Klausk: ką darydavo?'], 'Ką darydavo? Bėgdavo, laimėdavo, plaukdavo – būtasis dažninis laikas.'),
+      subject('Bebras stato tvirtą užtvanką.', [['Bebras', 'veiksnys'], ['stato', 'tarinys']], 'Kas stato? Bebras – veiksnys. Ką veikia bebras? Stato – tarinys.'),
+      endings('bėgikas', 'bėgik', [['Ko?', 'o'], ['Kam?', 'ui'], ['Ką?', 'ą'], ['Kuo?', 'u'], ['Kur?', 'e']], 'Bėgiko, bėgikui, bėgiką, bėgiku, bėgike.'),
+    ],
+  };
+
+  const VARIANTS = [V1, V2, V3, V4, V5, V6];
 
   function buildLit(variant, seed) {
     const v = VARIANTS[(variant - 1) % VARIANTS.length], r = root.NMPP.rng(seed * 6151 + variant), out = [];
