@@ -157,3 +157,6 @@ h4{font-size:1rem;margin:14px 0 6px} .exp{margin-top:14px}
 .ru>div{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--bg)} .ru ol{margin:0 0 14px;padding-left:24px} .ru li{margin-bottom:6px}
 blockquote{margin:0;padding:4px 0 4px 14px;border-left:4px solid var(--sun)} mark{background:var(--sun);color:var(--on-sun);border-radius:3px;padding:1px 3px}
 @media (max-width:820px){.item .sum div{gap:4px}.item .sum span,.item .sum .cell{width:35px;height:42px;line-height:42px;font-size:1.25rem}.item .sum .cell{line-height:38px}.item .sum .wall{width:4px}}
+
+/* weak topics */
+.weak ul{list-style:none;margin:0 0 14px;padding:0} .weak li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--soft)} .weak .pick{gap:14px 36px}

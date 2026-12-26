@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { buildMath, buildLit, mathTask, explain, LIT_VARIANTS } = window.NMPP;
+  const { buildMath, buildLit, mathTask, mathKinds, explain, LIT_VARIANTS } = window.NMPP;
   const CONTENT = 2; // bump when tasks change: old attempts then show saved text only
   const KEY = 'nmpp4.history', CUR = 'nmpp4.current';
   const EXAM_MS = 60 * 60 * 1000, SLEEP_MS = 120 * 1000, MATH_VARIANTS = 6;
@@ -14,6 +14,7 @@
     train: { name: 'Тренировка', lt: 'Treniruotė', about: 'После каждого задания видно, верно или нет, и разбор ошибки.' },
     hint: { name: 'С подсказками', lt: 'Su užuominomis', about: 'Можно открыть подсказку. После ошибки есть вторая попытка.' },
     fix: { name: 'Работа над ошибками', lt: 'Klaidų taisymas', about: '' }, // started from a result, not from the home page
+    topic: { name: 'Слабые темы', lt: 'Silpnos temos', about: '' }, // built from the history
   };
   const AREA = { S: 'Числа и счёт', M: 'Модели и связи', G: 'Геометрия и измерения', D: 'Данные и вероятность', R: 'Чтение', W: 'Составление текста', K: 'Знание языка' };
   const STATUS = { done: 'закончен', timeout: 'время вышло', stopped: 'прерван' };
@@ -36,11 +37,14 @@
     catch { alert('Браузер не смог сохранить данные. Скачайте копию истории на странице «История».'); return false; }
   }
   const history_ = () => load(KEY, []);
-  // refs: a set of single tasks (mistakes to redo); { seed, i } is a place in a test, { seed, id } a similar new task
-  const oneTask = (a, r) => r.id ? { ...mathTask(r.id, r.seed), tag: 'Panaši užduotis su naujais skaičiais' }
-    : { ...(a.subject === 'math' ? buildMath(r.seed) : buildLit(a.variant, r.seed))[r.i], tag: 'Ta pati užduotis dar kartą' };
+  // refs: a set of single tasks; { seed, i } is a place in a test (v: its variant), { seed, id } a new task of one kind
+  const oneTask = (a, r) => {
+    const q = r.id ? mathTask(r.id, r.seed) : (a.subject === 'math' ? buildMath(r.seed) : buildLit(r.v || a.variant, r.seed))[r.i];
+    return { ...q, tag: a.mode === 'topic' ? `Tema: ${q.topic}` : r.id ? 'Panaši užduotis su naujais skaičiais' : 'Ta pati užduotis dar kartą' };
+  };
   const build = a => a.refs ? a.refs.map(r => oneTask(a, r)) : a.subject === 'math' ? buildMath(a.seed) : buildLit(a.variant, a.seed);
-  const helped = m => m === 'hint' || m === 'fix';
+  const extra = m => m === 'fix' || m === 'topic'; // short practice: not a whole test, so it stays out of averages
+  const helped = m => m === 'hint' || extra(m);
 
   /* ---------- grading ---------- */
   const squash = s => String(s ?? '').toLowerCase().replace(/[\s\u00a0]/g, '').replace(/[.,!?]+$/, '');
@@ -109,11 +113,62 @@
     a.items.forEach((x, i) => {
       if (!x.pts || x.got === x.pts) return;
       const seed = newSeed(), old = a.refs ? a.refs[i] : { seed: a.seed, i };
-      if (a.subject === 'lit') return refs.push({ seed, i: old.i }); // same question, options in a new order
+      if (a.subject === 'lit') return refs.push({ ...old, seed }); // same question, options in a new order
       refs.push(old);
       if (!old.id) refs.push({ seed: mathTask(qs[i].id, seed).q === qs[i].q ? seed + 1 : seed, id: qs[i].id });
     });
     start(a.subject, 'fix', a.variant, refs);
+  }
+  /* Weak topics: the last five results of each topic, a hint or a second try counts as half. */
+  const WEAK = 0.8, SHORT = 8;
+  function weakTopics(subject, most = 4) {
+    const by = {};
+    for (const a of history_().filter(x => x.subject === subject).sort((x, y) => x.start - y.start)) for (const x of a.items) {
+      if (!x.pts || (!x.answered && a.status === 'stopped')) continue;
+      (by[x.topic] ??= []).push(x.got / x.pts * (x.hints || x.tries > 1 ? 0.5 : 1));
+    }
+    return Object.entries(by).map(([topic, l]) => { const last = l.slice(-5); return { topic, score: last.reduce((t, x) => t + x, 0) / last.length }; })
+      .filter(t => t.score < WEAK && topicTasks(subject, t.topic).length).sort((a, b) => a.score - b.score).slice(0, most);
+  }
+  // Maths: the kind of task. Lithuanian: questions the child has already met, so unseen variants stay unseen.
+  function topicTasks(subject, topic) {
+    if (subject === 'math') return mathKinds.filter(id => mathTask(id, 1).topic === topic).map(id => ({ id }));
+    const seen = new Map();
+    for (const a of history_().filter(x => x.subject === 'lit' && x.content === CONTENT).sort((x, y) => x.start - y.start)) a.items.forEach((x, i) => {
+      if (!x.pts || x.topic !== topic || (!x.answered && a.status === 'stopped')) return;
+      const r = a.refs ? a.refs[i] : { i }, v = r.v || a.variant;
+      seen.set(v + '-' + r.i, { v, i: r.i, bad: x.got < x.pts, at: a.start });
+    });
+    return [...seen.values()].sort((a, b) => b.bad - a.bad || a.at - b.at); // mistakes first, then the longest ago
+  }
+  function startTopics(subject) {
+    const weak = weakTopics(subject);
+    if (!weak.length) return;
+    const each = Math.ceil(SHORT / weak.length), refs = [], texts = new Set();
+    if (subject === 'math') for (let k = 0; k < Math.min(each, 4); k++) for (const t of weak) refs.push({ seed: newSeed(), id: topicTasks(subject, t.topic)[0].id });
+    else {
+      const place = r => r.i > 0 && r.i < 9 ? r.v + 'a' : r.i > 9 && r.i < 17 ? r.v + 'b' : ''; // which text a reading question needs
+      for (const [list, cap] of [[weak, each], [weak, SHORT], [weakTopics(subject, 99), SHORT]]) for (const t of list) { // an even share first, then fill the free places
+        let n = 0;
+        for (const r of topicTasks(subject, t.topic)) {
+          const p = place(r);
+          if (refs.some(x => x.v === r.v && x.i === r.i)) { n++; continue; }
+          if (n >= cap || refs.length === SHORT || (p && !texts.has(p) && texts.size === 2)) continue; // at most two texts to read
+          if (p) texts.add(p);
+          refs.push({ seed: newSeed(), v: r.v, i: r.i });
+          n++;
+        }
+      }
+      refs.sort((a, b) => a.v - b.v || a.i - b.i); // questions about one text stay together
+    }
+    start(subject, 'topic', 0, refs);
+  }
+  function weakBox() {
+    const all = history_();
+    return `<section class="card weak"><h2>Короткая тренировка по слабым темам</h2><p class="muted small">Тренажёр сам выбирает темы, где в последних попытках меньше 80%. Есть подсказки и вторая попытка.</p><div class="pick">${['math', 'lit'].map(k => {
+      const w = weakTopics(k), any = all.some(a => a.subject === k && a.items.some(x => x.pts && (x.answered || a.status !== 'stopped')));
+      return `<div><h3>${SUBJ[k].name}</h3>${w.length ? `<ul>${w.map(t => `<li><span lang="lt">${esc(t.topic)}</span><b>${Math.round(t.score * 100)}%</b></li>`).join('')}</ul><button class="btn main" data-act="topics" data-k="${k}">Тренировать: ${SUBJ[k].name.toLowerCase()}</button>` : `<p>${any ? 'Слабых тем сейчас нет.' : 'Сначала реши хотя бы один тест, и здесь появятся темы.'}</p>`}</div>`;
+    }).join('')}</div></section>`;
   }
   function resume() {
     S = load(CUR, null);
@@ -318,7 +373,7 @@
   function viewHome() {
     const all = history_(), cur = load(CUR, null);
     const n = pickS === 'math' ? MATH_VARIANTS : LIT_VARIANTS;
-    const past = v => all.filter(a => a.subject === pickS && a.variant === v && a.mode !== 'fix' && a.status !== 'stopped');
+    const past = v => all.filter(a => a.subject === pickS && a.variant === v && !extra(a.mode) && a.status !== 'stopped');
     let first = 1; while (first <= n && past(first).length) first++;
     if (first > n) first = pickS === 'math' ? 0 : 1;
     const vars = Array.from({ length: n }, (_, i) => i + 1).map(v => {
@@ -329,6 +384,7 @@
       <div><h1>Готовимся к проверке за 4 класс</h1></div>
       ${countdowns()}
       ${cur ? `<div class="note"><span>Есть незаконченный тест: ${SUBJ[cur.subject].name}, ${MODE[cur.mode].name.toLowerCase()}.</span><div class="row"><button class="btn" data-act="resume">Продолжить</button><button class="btn" data-act="stop">Завершить и записать</button></div></div>` : ''}
+      ${all.length ? weakBox() : ''}
       <form class="stack" id="setup">
         <fieldset class="pick"><legend>Предмет</legend>${['math', 'lit'].map(k => `<label class="opt"><input type="radio" name="s" value="${k}" ${pickS === k ? 'checked' : ''}><b>${SUBJ[k].name}</b><span>${k === 'math' ? '20 заданий, 30 баллов' : '25 вопросов по 1 баллу, два текста'}</span></label>`).join('')}</fieldset>
         <fieldset class="pick"><legend>Режим</legend>${['exam', 'train', 'hint'].map(k => `<label class="opt"><input type="radio" name="m" value="${k}" ${pickM === k ? 'checked' : ''}><b>${MODE[k].name}</b><span>${MODE[k].about}</span></label>`).join('')}</fieldset>
@@ -422,14 +478,14 @@
         <div class="in"><p class="muted small">Время на задание: ${dur(x.ms)}</p>${q ? review(q, x, full) : `<p>Ответ: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given || 'нет ответа')}</b></p>${full ? '' : `<p>Верно: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}`}</div></details>`;
     }).join('');
     app.innerHTML = `<div class="stack"><div><h1>${SUBJ[a.subject].name}: ${a.got} из ${a.max}</h1>
-      <p class="muted">${new Date(a.start).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })} · ${MODE[a.mode].name} · ${a.variant ? 'вариант ' + a.variant : 'новые числа'} · ${STATUS[a.status]}</p></div>
+      <p class="muted">${new Date(a.start).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })} · ${MODE[a.mode].name} · ${a.mode === 'topic' ? '' : (a.variant ? 'вариант ' + a.variant : 'новые числа') + ' · '}${STATUS[a.status]}</p></div>
       <div class="tiles"><div class="tile"><div class="big">${pct(a.got, a.max)}%</div><span>результат</span></div>
         <div class="tile"><div class="big">${scored.filter(x => x.got === x.pts).length} из ${scored.length}</div><span>заданий верно</span></div>
         <div class="tile"><div class="big">${dur(a.ms)}</div><span>всего времени</span></div></div>
       ${fixBox}
       <section class="card"><h2>По разделам</h2>${meterTable(areas.map(k => { const l = scored.filter(x => x.area === k); return { name: AREA[k], got: l.reduce((t, x) => t + x.got, 0), max: l.reduce((t, x) => t + x.pts, 0), ms: l.reduce((t, x) => t + x.ms, 0) }; }), 'Раздел', 'Время')}</section>
       <section class="card"><h2>Все задания</h2><p class="muted small">Время идёт, пока задание открыто и не проверено. Чтение текста считается отдельно.</p>${rows}</section>
-      <div class="row"><a class="btn main" style="text-decoration:none" href="#home">К тестам</a>${a.mode === 'fix' ? '' : `<button class="btn" data-act="again" data-id="${esc(a.id)}">Пройти этот вариант ещё раз</button>`}</div></div>`;
+      <div class="row"><a class="btn main" style="text-decoration:none" href="#home">К тестам</a>${extra(a.mode) ? '' : `<button class="btn" data-act="again" data-id="${esc(a.id)}">Пройти этот вариант ещё раз</button>`}</div></div>`;
   }
   const meterTable = (rows, head, timeHead) => `<div class="scroll"><table><thead><tr><th>${head}</th><th>Баллы</th><th class="n">%</th><th class="n">${timeHead}</th></tr></thead><tbody>${rows.map(r =>
     `<tr><td>${esc(r.name)}</td><td><div class="meter"><i style="width:${pct(r.got, r.max)}%"></i></div></td><td class="n">${pct(r.got, r.max)}</td><td class="n">${dur(r.ms)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -439,13 +495,13 @@
     const all = history_().slice().sort((a, b) => b.start - a.start);
     app.innerHTML = `<div class="stack"><h1>История</h1>
       ${all.length ? `<div class="card scroll"><table><thead><tr><th>Когда</th><th>Предмет</th><th>Режим</th><th>Вариант</th><th class="n">Баллы</th><th class="n">%</th><th class="n">Время</th><th></th></tr></thead><tbody>${all.map(a =>
-        `<tr><td class="nb"><a href="#result/${esc(a.id)}">${new Date(a.start).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</a></td><td>${SUBJ[a.subject].name}</td><td>${MODE[a.mode].name}${a.status === 'done' ? '' : ` <span class="muted small">(${STATUS[a.status]})</span>`}</td><td>${a.variant || 'новые числа'}</td><td class="n">${a.got} из ${a.max}</td><td class="n">${pct(a.got, a.max)}</td><td class="n">${dur(a.ms)}</td><td class="n"><button class="link small" data-act="del" data-id="${esc(a.id)}">Удалить</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="card">Пока пусто. Первая попытка появится здесь сразу после теста.</p>'}
+        `<tr><td class="nb"><a href="#result/${esc(a.id)}">${new Date(a.start).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</a></td><td>${SUBJ[a.subject].name}</td><td>${MODE[a.mode].name}${a.status === 'done' ? '' : ` <span class="muted small">(${STATUS[a.status]})</span>`}</td><td>${a.mode === 'topic' ? '–' : a.variant || 'новые числа'}</td><td class="n">${a.got} из ${a.max}</td><td class="n">${pct(a.got, a.max)}</td><td class="n">${dur(a.ms)}</td><td class="n"><button class="link small" data-act="del" data-id="${esc(a.id)}">Удалить</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="card">Пока пусто. Первая попытка появится здесь сразу после теста.</p>'}
       <section class="card"><h2>Копия истории</h2><p>История хранится в этом браузере на этом компьютере. Если очистить данные браузера, она пропадёт, поэтому иногда скачивайте копию.</p>
       <div class="row"><button class="btn" data-act="export" ${all.length ? '' : 'disabled'}>Скачать копию</button><label class="btn">Загрузить копию<input type="file" id="imp" accept="application/json,.json" hidden></label></div></section></div>`;
   }
   const valid = a => a && typeof a.id === 'string' && SUBJ[a.subject] && MODE[a.mode] && STATUS[a.status] &&
     ['start', 'ms', 'got', 'max', 'seed', 'variant'].every(k => Number.isFinite(a[k])) && Array.isArray(a.items) &&
-    (a.mode === 'fix') === Array.isArray(a.refs) && (!a.refs || a.refs.length === a.items.length && a.refs.every(r => r && Number.isFinite(r.seed) && (a.subject === 'math' && window.NMPP.mathKinds.includes(r.id) || r.id === undefined && Number.isInteger(r.i) && r.i >= 0 && r.i < (a.subject === 'math' ? 20 : 27)))) &&
+    extra(a.mode) === Array.isArray(a.refs) && (!a.refs || a.refs.length === a.items.length && a.refs.every(r => r && Number.isFinite(r.seed) && (a.subject === 'math' && mathKinds.includes(r.id) || r.id === undefined && Number.isInteger(r.i) && r.i >= 0 && r.i < (a.subject === 'math' ? 20 : 27) && (a.subject === 'math' || Number.isInteger(r.v ?? a.variant) && (r.v ?? a.variant) >= 1 && (r.v ?? a.variant) <= LIT_VARIANTS)))) &&
     a.items.every(x => x && AREA[x.area] && ['pts', 'got', 'ms', 'hints', 'tries'].every(k => Number.isFinite(x[k])));
   function doExport() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(history_(), null, 1)], { type: 'application/json' }));
@@ -468,7 +524,7 @@
   let fMode = 'all', fSubj = 'all';
   function viewStats() {
     const list = history_().filter(a => (fMode === 'all' || a.mode === fMode) && (fSubj === 'all' || a.subject === fSubj));
-    const full = list.filter(a => a.status !== 'stopped' && (fMode === 'fix' || a.mode !== 'fix')); // redone mistakes would spoil the averages
+    const full = list.filter(a => a.status !== 'stopped' && (extra(fMode) || !extra(a.mode))); // redone mistakes would spoil the averages
     const avg = l => l.length ? Math.round(l.reduce((t, a) => t + a.got / a.max * 100, 0) / l.length) : null;
     const show = v => v === null ? '–' : v + '%';
     const days = [...new Set(list.map(a => dayKey(a.start)))].sort();
@@ -478,7 +534,7 @@
     });
     const topics = {};
     for (const a of list) for (const x of a.items) {
-      if (a.mode === 'fix' && fMode !== 'fix') continue;
+      if (extra(a.mode) && !extra(fMode)) continue;
       if (!x.pts || (!x.answered && a.status === 'stopped')) continue;
       const t = topics[a.subject + x.topic] ??= { name: `${x.topic} (${SUBJ[a.subject].name.toLowerCase()})`, got: 0, max: 0, sum: 0, n: 0 };
       t.got += x.got; t.max += x.pts; t.sum += x.ms; t.n++;
@@ -590,6 +646,7 @@
     if (d.act === 'resume') location.hash = '#test';
     if (d.act === 'stop') { closeCurrent(); viewHome(); }
     if (d.act === 'export') doExport();
+    if (d.act === 'topics') return startTopics(d.k);
     if (d.act === 'fix') { const a = history_().find(x => x.id === d.id); if (a) startFix(a); }
     if (d.act === 'again') { const a = history_().find(x => x.id === d.id); start(a.subject, a.mode, a.variant); }
     if (d.act === 'del' && confirm('Удалить эту попытку из истории? Вернуть её будет нельзя.')) { store(KEY, history_().filter(a => a.id !== d.id)); viewHistory(); }
