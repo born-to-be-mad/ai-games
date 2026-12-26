@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const { buildMath, buildLit, LIT_VARIANTS } = window.NMPP;
+  const { buildMath, buildLit, mathTask, explain, LIT_VARIANTS } = window.NMPP;
   const CONTENT = 2; // bump when tasks change: old attempts then show saved text only
   const KEY = 'nmpp4.history', CUR = 'nmpp4.current';
   const EXAM_MS = 60 * 60 * 1000, SLEEP_MS = 120 * 1000, MATH_VARIANTS = 6;
@@ -13,6 +13,7 @@
     exam: { name: 'Экзамен', lt: 'Testas', about: '60 минут, без подсказок. Разбор только в конце.' },
     train: { name: 'Тренировка', lt: 'Treniruotė', about: 'После каждого задания видно, верно или нет, и разбор ошибки.' },
     hint: { name: 'С подсказками', lt: 'Su užuominomis', about: 'Можно открыть подсказку. После ошибки есть вторая попытка.' },
+    fix: { name: 'Работа над ошибками', lt: 'Klaidų taisymas', about: '' }, // started from a result, not from the home page
   };
   const AREA = { S: 'Числа и счёт', M: 'Модели и связи', G: 'Геометрия и измерения', D: 'Данные и вероятность', R: 'Чтение', W: 'Составление текста', K: 'Знание языка' };
   const STATUS = { done: 'закончен', timeout: 'время вышло', stopped: 'прерван' };
@@ -35,7 +36,11 @@
     catch { alert('Браузер не смог сохранить данные. Скачайте копию истории на странице «История».'); return false; }
   }
   const history_ = () => load(KEY, []);
-  const build = a => a.subject === 'math' ? buildMath(a.seed) : buildLit(a.variant, a.seed);
+  // refs: a set of single tasks (mistakes to redo); { seed, i } is a place in a test, { seed, id } a similar new task
+  const oneTask = (a, r) => r.id ? { ...mathTask(r.id, r.seed), tag: 'Panaši užduotis su naujais skaičiais' }
+    : { ...(a.subject === 'math' ? buildMath(r.seed) : buildLit(a.variant, r.seed))[r.i], tag: 'Ta pati užduotis dar kartą' };
+  const build = a => a.refs ? a.refs.map(r => oneTask(a, r)) : a.subject === 'math' ? buildMath(a.seed) : buildLit(a.variant, a.seed);
+  const helped = m => m === 'hint' || m === 'fix';
 
   /* ---------- grading ---------- */
   const squash = s => String(s ?? '').toLowerCase().replace(/[\s\u00a0]/g, '').replace(/[.,!?]+$/, '');
@@ -87,21 +92,35 @@
   /* ---------- running attempt ---------- */
   let S = null, Q = null, last = 0, timer = 0, saveAt = 0;
 
-  function start(subject, mode, variant) {
+  const newSeed = () => 1000 + Math.floor(Math.random() * 90000);
+  function start(subject, mode, variant, refs) {
     if (load(CUR, null)) closeCurrent();
-    const seed = variant || 1000 + Math.floor(Math.random() * 90000);
-    S = { id: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, content: CONTENT, subject, mode, variant, seed, start: Date.now(), ms: 0, at: 0, items: [] };
+    const seed = variant || newSeed();
+    S = { id: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, content: CONTENT, subject, mode, variant, seed, start: Date.now(), ms: 0, at: 0, items: [], ...(refs ? { refs } : {}) };
     Q = build(S);
+    S.max = Q.reduce((t, q) => t + q.pts, 0);
     S.items = Q.map(q => ({ g: blank(q), ms: 0, hints: 0, tries: 0, done: false, got: 0 }));
     store(CUR, S);
     location.hash = '#test';
+  }
+  // Every task without full marks once more; in maths each is followed by a similar one with new numbers.
+  function startFix(a) {
+    const qs = build(a), refs = [];
+    a.items.forEach((x, i) => {
+      if (!x.pts || x.got === x.pts) return;
+      const seed = newSeed(), old = a.refs ? a.refs[i] : { seed: a.seed, i };
+      if (a.subject === 'lit') return refs.push({ seed, i: old.i }); // same question, options in a new order
+      refs.push(old);
+      if (!old.id) refs.push({ seed: mathTask(qs[i].id, seed).q === qs[i].q ? seed + 1 : seed, id: qs[i].id });
+    });
+    start(a.subject, 'fix', a.variant, refs);
   }
   function resume() {
     S = load(CUR, null);
     if (!S) return false;
     if (S.content !== CONTENT) { // started before the tasks changed: keep the time, close it
       const all = history_();
-      all.push({ id: S.id, content: S.content, subject: S.subject, mode: S.mode, variant: S.variant, seed: S.seed, start: S.start, end: Date.now(), ms: Math.round(S.ms), status: 'stopped', got: S.items.reduce((t, x) => t + x.got, 0), max: S.subject === 'math' ? 30 : 25, items: [] });
+      all.push({ id: S.id, content: S.content, subject: S.subject, mode: S.mode, variant: S.variant, seed: S.seed, start: S.start, end: Date.now(), ms: Math.round(S.ms), status: 'stopped', got: S.items.reduce((t, x) => t + x.got, 0), max: S.max || (S.subject === 'math' ? 30 : 25), items: [] });
       if (store(KEY, all)) localStorage.removeItem(CUR);
       S = null;
       return false;
@@ -125,10 +144,10 @@
   function record(status) {
     const items = Q.map((q, i) => {
       const s = S.items[i], got = S.mode === 'exam' || !s.done ? grade(q, s.g) : s.got;
-      return { topic: q.topic, area: q.area, pts: q.pts, got, ms: Math.round(s.ms), hints: s.hints, tries: s.tries, answered: touched(q, s.g), given: asText(q, s.g), right: rightText(q) };
+      return { topic: q.topic, area: q.area, pts: q.pts, got, ms: Math.round(s.ms), hints: s.hints, tries: s.tries, answered: touched(q, s.g), given: asText(q, s.g), right: rightText(q), g: s.g };
     });
     const sum = f => items.reduce((t, x) => t + f(x), 0);
-    const a = { id: S.id, content: S.content, subject: S.subject, mode: S.mode, variant: S.variant, seed: S.seed, start: S.start, end: Date.now(), ms: Math.round(S.ms), status, got: sum(x => x.got), max: sum(x => x.pts), items };
+    const a = { id: S.id, content: S.content, subject: S.subject, mode: S.mode, variant: S.variant, seed: S.seed, start: S.start, end: Date.now(), ms: Math.round(S.ms), status, got: sum(x => x.got), max: sum(x => x.pts), items, ...(S.refs ? { refs: S.refs } : {}) };
     const all = history_();
     all.push(a);
     if (store(KEY, all)) localStorage.removeItem(CUR);
@@ -195,16 +214,16 @@
     const scroll = $('.read')?.dataset.at === String(i) ? $('.read').scrollTop : null;
     const verdict = s.done
       ? `<div class="msg ${s.got === q.pts ? 'ok' : 'no'}" role="status"><p class="${s.got === q.pts ? 'ok-t' : 'no-t'}">${s.got === q.pts ? '✓ Teisingai!' : s.got ? `◐ Iš dalies teisingai: ${s.got} iš ${q.pts} t.` : '✗ Neteisingai'}</p>
-        ${s.got === q.pts ? '' : `<p>Teisingas atsakymas: <b>${esc(rightText(q))}</b></p>`}<p>${q.exp}</p></div>` : '';
+        ${s.got === q.pts ? '' : `<p>Teisingas atsakymas: <b>${esc(rightText(q))}</b></p>`}<p>${q.exp}</p></div>${help(q, s.g, s.got === q.pts)}` : '';
     const hints = s.hints ? `<div class="msg tip">${q.hints.slice(0, s.hints).map((h, k) => `<p><b>${k + 1} užuomina.</b> ${h}</p>`).join('')}</div>` : '';
     const next = i < Q.length - 1 ? `<button class="btn ${live && !s.done ? '' : 'main'}" data-go="${i + 1}">Toliau</button>` : `<button class="btn ${live && !s.done ? '' : 'main'}" data-act="sum">Suvestinė</button>`;
     const foot = `<div class="foot"><button class="btn" data-go="${i - 1}" ${i ? '' : 'disabled'}>Atgal</button><div class="row">
         ${q.pts ? `<button class="btn" data-act="mark" aria-pressed="${!!s.mark}">${s.mark ? 'Nuimti žymą' : 'Pažymėti'}</button>` : ''}
-        ${S.mode === 'hint' && q.pts && !s.done && s.hints < q.hints.length ? '<button class="btn sun" data-act="hint">Užuomina</button>' : ''}
+        ${helped(S.mode) && q.pts && !s.done && s.hints < q.hints.length ? '<button class="btn sun" data-act="hint">Užuomina</button>' : ''}
         ${live && !s.done ? '<button class="btn main" data-act="check">Tikrinti</button>' : ''}${next}</div></div>`;
     const body = q.type === 'text' ? `<article class="card page"><p class="muted small">${q.topic}. Atidžiai perskaityk, tada spausk „Toliau“.</p>${textCard(q.text)}${foot}</article>`
       : `${q.text ? `<article class="card read" data-at="${i}" tabindex="0" aria-label="Tekstas">${textCard(q.text)}</article>` : ''}<section class="card">
-      <p class="muted small">${number(i)} klausimas iš ${number(Q.length)} · ${q.pts} ${q.pts === 1 ? 'taškas' : 'taškai'}</p>
+      <p class="muted small">${number(i)} klausimas iš ${number(Q.length)} · ${q.pts} ${q.pts === 1 ? 'taškas' : 'taškai'}${q.tag ? ` · ${q.tag}` : ''}</p>
       <p class="ask">${q.q}</p>${q.fig ? `<div class="fig">${q.fig}</div>` : ''}${control(q, s)}
       ${hints}${note ? `<p class="msg no" role="status">${note}</p>` : ''}${verdict}${foot}</section>`;
     app.innerHTML = `<div lang="lt"><div class="bar"><div><h1>${SUBJ[S.subject].lt}</h1><span class="muted">${MODE[S.mode].lt}</span></div>
@@ -248,7 +267,7 @@
     tick();
     s.tries++;
     s.got = grade(q, s.g);
-    if (S.mode === 'hint' && s.got < q.pts && s.tries === 1) {
+    if (helped(S.mode) && s.got < q.pts && s.tries === 1) {
       s.hints = Math.min(q.hints.length, s.hints + 1);
       store(CUR, S);
       return drawTest('Dar ne visai taip. Perskaityk užuominą ir pabandyk dar kartą.');
@@ -299,7 +318,7 @@
   function viewHome() {
     const all = history_(), cur = load(CUR, null);
     const n = pickS === 'math' ? MATH_VARIANTS : LIT_VARIANTS;
-    const past = v => all.filter(a => a.subject === pickS && a.variant === v && a.status !== 'stopped');
+    const past = v => all.filter(a => a.subject === pickS && a.variant === v && a.mode !== 'fix' && a.status !== 'stopped');
     let first = 1; while (first <= n && past(first).length) first++;
     if (first > n) first = pickS === 'math' ? 0 : 1;
     const vars = Array.from({ length: n }, (_, i) => i + 1).map(v => {
@@ -312,19 +331,84 @@
       ${cur ? `<div class="note"><span>Есть незаконченный тест: ${SUBJ[cur.subject].name}, ${MODE[cur.mode].name.toLowerCase()}.</span><div class="row"><button class="btn" data-act="resume">Продолжить</button><button class="btn" data-act="stop">Завершить и записать</button></div></div>` : ''}
       <form class="stack" id="setup">
         <fieldset class="pick"><legend>Предмет</legend>${['math', 'lit'].map(k => `<label class="opt"><input type="radio" name="s" value="${k}" ${pickS === k ? 'checked' : ''}><b>${SUBJ[k].name}</b><span>${k === 'math' ? '20 заданий, 30 баллов' : '25 вопросов по 1 баллу, два текста'}</span></label>`).join('')}</fieldset>
-        <fieldset class="pick"><legend>Режим</legend>${Object.keys(MODE).map(k => `<label class="opt"><input type="radio" name="m" value="${k}" ${pickM === k ? 'checked' : ''}><b>${MODE[k].name}</b><span>${MODE[k].about}</span></label>`).join('')}</fieldset>
+        <fieldset class="pick"><legend>Режим</legend>${['exam', 'train', 'hint'].map(k => `<label class="opt"><input type="radio" name="m" value="${k}" ${pickM === k ? 'checked' : ''}><b>${MODE[k].name}</b><span>${MODE[k].about}</span></label>`).join('')}</fieldset>
         <fieldset class="pick vars"><legend>Вариант</legend>${vars}</fieldset>
         <button class="btn main">Начать тест</button>
       </form></div>`;
     runCountdowns();
   }
 
+  /* ---------- review of one task ---------- */
+  // The raw answer: saved with new attempts, read back from the text for older ones. null: only the text is known.
+  function rawAnswer(q, x) {
+    const b = blank(q), idx = (n, len) => n === null || (Number.isInteger(n) && n >= 0 && n < len);
+    const fits = g => q.type === 'choice' ? idx(g, q.options.length)
+      : Array.isArray(g) && (q.type === 'checks' ? g.every(n => n !== null && idx(n, q.options.length)) : g.length === b.length && g.every(n => q.type === 'input' || q.type === 'digits' ? typeof n === 'string' : idx(n, q.type === 'match' ? q.options.length : pool(q).length)));
+    if (x.g !== undefined) return fits(x.g) ? x.g : null;
+    if (!x.given) return b;
+    let g = null;
+    if (q.type === 'choice') g = q.options.findIndex(o => plain(o) === x.given);
+    if (q.type === 'checks') g = x.given.split(' · ').map(t => q.options.findIndex(o => plain(o) === t));
+    if (q.type === 'digits') g = [...x.given.replace(/; /g, '')].map(c => c === '–' ? '' : c);
+    if (q.type === 'input') g = x.given.split('; ').map((t, i) => { const f = q.fields[i] || {}; if (f.pre && t.startsWith(f.pre)) t = t.slice(f.pre.length); if (f.unit && t.endsWith(' ' + f.unit)) t = t.slice(0, -f.unit.length - 1); return t === '–' ? '' : t; });
+    return g !== null && g !== -1 && fits(g) ? g : null;
+  }
+  const yes = t => `<b class="ok-t">${t}</b>`, no_ = t => `<b class="no-t">${t}</b>`;
+  function gridView(q, vals, right) { // a filled column sum; cells that differ from the right ones are red
+    let i = 0;
+    return `<div class="sum">${q.rows.map(r => r === 'line' ? '<hr>' : `<div>${r.map(c => { if (c.a === undefined) return `<span class="${c === '|' ? 'wall' : ''}">${c === '|' ? '' : c}</span>`; const v = vals[i], ok = v === right[i++]; return `<span class="cell ${ok ? 'good' : 'bad'}">${esc(v) || '&nbsp;'}</span>`; }).join('')}</div>`).join('')}</div>`;
+  }
+  // The child's answer next to the right one, mistakes marked with a colour and a sign.
+  function compare(q, g) {
+    if (q.type === 'choice' || q.type === 'checks') {
+      const mine = i => q.type === 'choice' ? g === i : g.includes(i), good = i => q.type === 'choice' ? q.ans === i : q.ans.includes(i);
+      return `<ul class="marks ${q.pics ? 'pics' : ''}">${q.options.map((o, i) => `<li class="${good(i) ? 'good' : mine(i) ? 'bad' : ''}"><span class="sign">${good(i) ? '✓' : mine(i) ? '✗' : ''}</span><span lang="lt">${o}</span>${mine(i) ? `<em>${good(i) ? 'твой ответ, верно' : 'твой ответ'}</em>` : good(i) ? '<em>правильный ответ</em>' : ''}</li>`).join('')}</ul>`;
+    }
+    if (q.type === 'digits') {
+      const a = answers(q), all = a.every((x, i) => x === g[i]);
+      return `<div class="pair"><figure><figcaption>Твой ответ</figcaption>${gridView(q, g, a)}</figure>${all ? '' : `<figure><figcaption>Как правильно</figcaption>${gridView(q, a, a)}</figure>`}</div>`;
+    }
+    const table = (head, rows) => `<div class="scroll"><table class="cmp"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody lang="lt">${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const cell = (ok, mine) => mine === '' ? '<span class="muted" lang="ru">пусто</span>' : ok ? `${yes('✓')} ${mine}` : `${no_('✗')} ${mine}`;
+    if (q.type === 'input') return table(['Вопрос', 'Твой ответ', 'Правильно'], q.fields.map((f, i) => { const u = f.unit ? ' ' + f.unit : ''; return [f.label || 'Atsakymas', cell(fieldOk(f, g[i]), String(g[i]).trim() === '' ? '' : (f.pre || '') + esc(g[i]) + u), yes((f.pre || '') + f.ans + u)]; }));
+    const a = answers(q);
+    if (q.type === 'match') return table(['', 'Твой ответ', 'Правильно'], q.left.map((l, i) => [l, cell(g[i] === a[i], g[i] === null ? '' : q.options[g[i]]), yes(q.options[a[i]])]));
+    const all = pool(q);
+    if (q.type === 'gap') return `<p class="filled" lang="lt">${q.gapText.replace(/\{(\d)\}/g, (_, k) => g[k] === +k ? yes(all[k]) : `${g[k] === null ? '' : `<s class="no-t">${all[g[k]]}</s> `}${yes(all[k])}`)}</p>`;
+    return table(['', 'Твой порядок', 'Правильный порядок'], q.items.map((t, i) => [i + 1, cell(g[i] === i, g[i] === null ? '' : all[g[i]]), t]));
+  }
+  // Where the text gives the answer: only the paragraphs and table rows that matter.
+  function places(q) {
+    if (!q.why || q.why.length < 2) return '';
+    const marks = q.why.slice(1), out = q.src.map(t => {
+      const ps = t[1].split('\n').map(p => { let h = p; for (const m of marks) h = h.replace(m, '<mark>$&</mark>'); return h === p ? '' : `<p>${h}</p>`; }).join('');
+      const rows = (t[2] || []).filter(r => marks.includes('#' + r[0])).map(r => `<p><mark>${r[0]}: ${r[1]}</mark></p>`).join('');
+      return ps || rows ? `<p class="small muted">${t[0]}</p>${ps}${rows}` : '';
+    }).join('');
+    return `<h4>Где ответ в тексте</h4><blockquote lang="lt">${out}</blockquote>`;
+  }
+  // Likely cause (when the answer is wrong) and the full explanation in Russian.
+  function help(q, g, right, open) {
+    const e = explain(q, g, right);
+    if (!e.steps.length) return '';
+    return `<div lang="ru">${e.slip.length ? `<div class="msg cause"><b>В чём ошибка.</b> ${e.slip.join(' ')}</div>` : ''}
+      <details class="ru" ${open ? 'open' : ''}><summary class="btn">Объяснить по-русски</summary><div>${e.steps.length > 1 ? `<ol>${e.steps.map(t => `<li>${t}</li>`).join('')}</ol>` : `<p>${e.steps[0]}</p>`}${e.fig ? `<div class="fig">${e.fig}</div>` : ''}${places(q)}</div></details></div>`;
+  }
+
   /* ---------- result ---------- */
+  function review(q, x, full) {
+    const g = rawAnswer(q, x);
+    return `<div lang="lt"><p>${q.q}</p>${q.fig ? `<div class="fig">${q.fig}</div>` : ''}</div>
+      ${!full && !x.given ? '<p class="no-t">Ответа нет.</p>' : ''}${g === null && q.type !== 'choice' ? `<p>Ответ: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given)}</b></p>${full ? '' : `<p>Верно: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}` : compare(q, g)}
+      <p class="exp" lang="lt">${q.exp}</p>${help(q, g, full)}`;
+  }
   function viewResult(id) {
     const a = history_().find(x => x.id === id);
     if (!a) { app.innerHTML = '<p>Такой попытки нет в истории.</p>'; return; }
     const qs = a.content === CONTENT ? build(a) : null;
     const scored = a.items.filter(x => x.pts), areas = [...new Set(scored.map(x => x.area))];
+    const wrong = scored.filter(x => x.got < x.pts).length;
+    const fixBox = !qs || !wrong ? '' : `<div class="note"><span><b>Исправить ошибки.</b> ${a.subject === 'math' ? 'Те же задания ещё раз и к каждому похожее с новыми числами.' : 'Те же вопросы ещё раз, ответы в другом порядке.'} Можно открыть подсказку, после ошибки есть вторая попытка.</span><button class="btn main" data-act="fix" data-id="${esc(a.id)}">Исправить ошибки: ${wrong}</button></div>`;
     let seen = null;
     let no = 0;
     const rows = a.items.map((x, i) => {
@@ -335,17 +419,17 @@
       const extra = [x.hints ? `подсказок: ${x.hints}` : '', x.tries > 1 ? 'со второй попытки' : ''].filter(Boolean).join(', ');
       return `${text}<details class="item" ${full ? '' : 'open'}><summary><span class="muted">${no}</span><span class="${full ? 'ok-t' : 'no-t'}" aria-label="${full ? 'верно' : x.got ? 'частично' : 'неверно'}">${full ? '✓' : x.got ? '◐' : '✗'}</span>
         <span>${esc(x.topic)}${extra ? ` <span class="muted small">(${extra})</span>` : ''}</span><span class="muted small t">${dur(x.ms)}</span><span class="nb">${x.got} из ${x.pts}</span></summary>
-        <div class="in"><p class="muted small">Время на задание: ${dur(x.ms)}</p><div lang="lt">${q ? `<p>${q.q}</p>${q.gapText ? `<p>${q.gapText.replace(/\{\d\}/g, '____')}</p>` : ''}${q.fig ? `<div class="fig">${q.fig}</div>` : ''}${q.rows && !full ? digitGrid(q, answers(q), 'disabled') : ''}${q.fields && q.fields.some(f => f.label) ? `<p>${q.fields.map(f => f.label).join('<br>')}</p>` : ''}` : ''}</div>
-        <p>Ответ: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given || 'нет ответа')}</b></p>${full ? '' : `<p>Верно: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}${q ? `<p class="muted" lang="lt">${q.exp}</p>` : ''}</div></details>`;
+        <div class="in"><p class="muted small">Время на задание: ${dur(x.ms)}</p>${q ? review(q, x, full) : `<p>Ответ: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given || 'нет ответа')}</b></p>${full ? '' : `<p>Верно: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}`}</div></details>`;
     }).join('');
     app.innerHTML = `<div class="stack"><div><h1>${SUBJ[a.subject].name}: ${a.got} из ${a.max}</h1>
       <p class="muted">${new Date(a.start).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })} · ${MODE[a.mode].name} · ${a.variant ? 'вариант ' + a.variant : 'новые числа'} · ${STATUS[a.status]}</p></div>
       <div class="tiles"><div class="tile"><div class="big">${pct(a.got, a.max)}%</div><span>результат</span></div>
         <div class="tile"><div class="big">${scored.filter(x => x.got === x.pts).length} из ${scored.length}</div><span>заданий верно</span></div>
         <div class="tile"><div class="big">${dur(a.ms)}</div><span>всего времени</span></div></div>
+      ${fixBox}
       <section class="card"><h2>По разделам</h2>${meterTable(areas.map(k => { const l = scored.filter(x => x.area === k); return { name: AREA[k], got: l.reduce((t, x) => t + x.got, 0), max: l.reduce((t, x) => t + x.pts, 0), ms: l.reduce((t, x) => t + x.ms, 0) }; }), 'Раздел', 'Время')}</section>
       <section class="card"><h2>Все задания</h2><p class="muted small">Время идёт, пока задание открыто и не проверено. Чтение текста считается отдельно.</p>${rows}</section>
-      <div class="row"><a class="btn main" style="text-decoration:none" href="#home">К тестам</a><button class="btn" data-act="again" data-id="${esc(a.id)}">Пройти этот вариант ещё раз</button></div></div>`;
+      <div class="row"><a class="btn main" style="text-decoration:none" href="#home">К тестам</a>${a.mode === 'fix' ? '' : `<button class="btn" data-act="again" data-id="${esc(a.id)}">Пройти этот вариант ещё раз</button>`}</div></div>`;
   }
   const meterTable = (rows, head, timeHead) => `<div class="scroll"><table><thead><tr><th>${head}</th><th>Баллы</th><th class="n">%</th><th class="n">${timeHead}</th></tr></thead><tbody>${rows.map(r =>
     `<tr><td>${esc(r.name)}</td><td><div class="meter"><i style="width:${pct(r.got, r.max)}%"></i></div></td><td class="n">${pct(r.got, r.max)}</td><td class="n">${dur(r.ms)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -361,6 +445,7 @@
   }
   const valid = a => a && typeof a.id === 'string' && SUBJ[a.subject] && MODE[a.mode] && STATUS[a.status] &&
     ['start', 'ms', 'got', 'max', 'seed', 'variant'].every(k => Number.isFinite(a[k])) && Array.isArray(a.items) &&
+    (a.mode === 'fix') === Array.isArray(a.refs) && (!a.refs || a.refs.length === a.items.length && a.refs.every(r => r && Number.isFinite(r.seed) && (a.subject === 'math' && window.NMPP.mathKinds.includes(r.id) || r.id === undefined && Number.isInteger(r.i) && r.i >= 0 && r.i < (a.subject === 'math' ? 20 : 27)))) &&
     a.items.every(x => x && AREA[x.area] && ['pts', 'got', 'ms', 'hints', 'tries'].every(k => Number.isFinite(x[k])));
   function doExport() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(history_(), null, 1)], { type: 'application/json' }));
@@ -383,7 +468,7 @@
   let fMode = 'all', fSubj = 'all';
   function viewStats() {
     const list = history_().filter(a => (fMode === 'all' || a.mode === fMode) && (fSubj === 'all' || a.subject === fSubj));
-    const full = list.filter(a => a.status !== 'stopped');
+    const full = list.filter(a => a.status !== 'stopped' && (fMode === 'fix' || a.mode !== 'fix')); // redone mistakes would spoil the averages
     const avg = l => l.length ? Math.round(l.reduce((t, a) => t + a.got / a.max * 100, 0) / l.length) : null;
     const show = v => v === null ? '–' : v + '%';
     const days = [...new Set(list.map(a => dayKey(a.start)))].sort();
@@ -393,6 +478,7 @@
     });
     const topics = {};
     for (const a of list) for (const x of a.items) {
+      if (a.mode === 'fix' && fMode !== 'fix') continue;
       if (!x.pts || (!x.answered && a.status === 'stopped')) continue;
       const t = topics[a.subject + x.topic] ??= { name: `${x.topic} (${SUBJ[a.subject].name.toLowerCase()})`, got: 0, max: 0, sum: 0, n: 0 };
       t.got += x.got; t.max += x.pts; t.sum += x.ms; t.n++;
@@ -504,6 +590,7 @@
     if (d.act === 'resume') location.hash = '#test';
     if (d.act === 'stop') { closeCurrent(); viewHome(); }
     if (d.act === 'export') doExport();
+    if (d.act === 'fix') { const a = history_().find(x => x.id === d.id); if (a) startFix(a); }
     if (d.act === 'again') { const a = history_().find(x => x.id === d.id); start(a.subject, a.mode, a.variant); }
     if (d.act === 'del' && confirm('Удалить эту попытку из истории? Вернуть её будет нельзя.')) { store(KEY, history_().filter(a => a.id !== d.id)); viewHistory(); }
   });
@@ -600,5 +687,5 @@
   window.addEventListener('hashchange', route);
   navigator.storage?.persist?.();
   route();
-  window.NMPP.test = { grade, rightText, complete, blank, answers };
+  window.NMPP.test = { build, grade, rightText, complete, blank, answers };
 })();

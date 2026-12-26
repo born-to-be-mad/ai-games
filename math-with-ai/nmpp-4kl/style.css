@@ -141,3 +141,19 @@ th{color:var(--muted);font-size:.88rem;font-weight:600} td.n,th.n{text-align:rig
 .pop{animation:pop .4s ease-out} @keyframes pop{0%{transform:translateY(-35%) scale(1.25);opacity:.2}100%{transform:none;opacity:1}}
 @media (max-width:480px){.count{gap:12px;padding:14px}.count svg{width:104px}}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}.arc{transition:none}}
+
+/* review of mistakes */
+.f-onsun{fill:var(--on-sun)} .f-badline{stroke:var(--bad)}
+h4{font-size:1rem;margin:14px 0 6px} .exp{margin-top:14px}
+.marks{list-style:none;margin:0;padding:0;display:grid;gap:8px} .marks li{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:9px 12px}
+.marks .sign{width:20px;flex:none;font-weight:700;text-align:center} .marks em{margin-left:auto;font-style:normal;font-size:.88rem;font-weight:600;text-align:right}
+.marks .good{border-color:var(--good);background:var(--good-bg)} .marks .good .sign,.marks .good em{color:var(--good)}
+.marks .bad{border-color:var(--bad);background:var(--bad-bg)} .marks .bad .sign,.marks .bad em{color:var(--bad)} .marks.pics li{flex-wrap:wrap}
+.pair{display:flex;flex-wrap:wrap;gap:16px 44px} figure{margin:0} figcaption{font-weight:600;margin-bottom:6px;font-size:.95rem}
+.sum .cell.good{border-color:var(--good);line-height:46px} .sum .cell.bad{border-color:var(--bad);background:var(--bad-bg);color:var(--bad);line-height:46px}
+.cmp{width:auto} .cmp td,.cmp th{padding:8px 14px 8px 0} .filled{line-height:2}
+.cause{border-left:6px solid var(--bad);background:var(--bad-bg)}
+.ru{margin-top:14px} .ru summary,.item .ru summary{display:inline-flex;align-items:center;list-style:none;gap:0;padding:11px 18px;background:var(--card)} .ru summary::-webkit-details-marker{display:none} .ru summary::before{content:"▸";margin-right:8px} .ru[open] summary::before{content:"▾"}
+.ru>div{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--bg)} .ru ol{margin:0 0 14px;padding-left:24px} .ru li{margin-bottom:6px}
+blockquote{margin:0;padding:4px 0 4px 14px;border-left:4px solid var(--sun)} mark{background:var(--sun);color:var(--on-sun);border-radius:3px;padding:1px 3px}
+@media (max-width:820px){.item .sum div{gap:4px}.item .sum span,.item .sum .cell{width:35px;height:42px;line-height:42px;font-size:1.25rem}.item .sum .cell{line-height:38px}.item .sum .wall{width:4px}}

@@ -410,7 +410,7 @@ Kartais bebrai užtvindo laukus ir pridaro bėdos žmonėms. Tačiau jų tvenkin
     v.qs.forEach((q, i) => {
       // The text first gets a page of its own, so reading time is measured separately.
       if (i === 0 || i === 8) out.push({ id: `T${i ? 2 : 1}`, type: 'text', area: R, topic: i ? 'Antras tekstas' : 'Pirmas tekstas', pts: 0, text: i ? v.t2 : v.t1 });
-      const o = { ...q, id: `L${i + 1}` };
+      const o = { ...q, id: `L${i + 1}`, why: root.NMPP.LIT_WHY?.[VARIANTS.indexOf(v)][i], src: [v.t1, v.t2] };
       if (q.area === R) o.text = i < 8 ? v.t1 : v.t2;
       if (q.keep) { o.options = q.keep; o.ans = q.keep.indexOf(q.options[0]); }
       else if (q.type === 'choice') { o.options = r.shuffle(q.options); o.ans = o.options.indexOf(q.options[0]); }
