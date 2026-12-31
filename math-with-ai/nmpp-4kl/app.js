@@ -97,10 +97,11 @@
   let S = null, Q = null, last = 0, timer = 0, saveAt = 0;
 
   const newSeed = () => 1000 + Math.floor(Math.random() * 90000);
-  function start(subject, mode, variant, refs) {
+  // room: a seat in a class test { test, seat, token, seed }, see class.js
+  function start(subject, mode, variant, refs, room) {
     if (load(CUR, null)) closeCurrent();
-    const seed = variant || newSeed();
-    S = { id: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, content: CONTENT, subject, mode, variant, seed, start: Date.now(), ms: 0, at: 0, items: [], ...(refs ? { refs } : {}) };
+    const seed = room ? room.seed : variant || newSeed();
+    S = { id: `${Date.now()}-${Math.floor(Math.random() * 1e6)}`, content: CONTENT, subject, mode, variant, seed, start: Date.now(), ms: 0, at: 0, items: [], ...(refs ? { refs } : {}), ...(room ? { room } : {}) };
     Q = build(S);
     S.max = Q.reduce((t, q) => t + q.pts, 0);
     S.items = Q.map(q => ({ g: blank(q), ms: 0, hints: 0, tries: 0, done: false, got: 0 }));
@@ -192,6 +193,7 @@
       if (!document.hidden && !S.items[S.at].done) S.items[S.at].ms += d;
     }
     if (now - saveAt > 5000) { saveAt = now; store(CUR, S); }
+    if (S.room) klass.beat(S.room, Q.filter((q, i) => q.pts && (S.mode === 'exam' ? complete(q, S.items[i].g) : S.items[i].done)).length);
     if (S.mode === 'exam' && S.ms >= EXAM_MS) return finish('timeout');
     const c = $('.clock');
     if (c) { c.textContent = S.mode === 'exam' ? mmss(EXAM_MS - S.ms) : mmss(S.ms); c.classList.toggle('low', S.mode === 'exam' && EXAM_MS - S.ms < 300000); }
@@ -203,9 +205,12 @@
     });
     const sum = f => items.reduce((t, x) => t + f(x), 0);
     const a = { id: S.id, content: S.content, subject: S.subject, mode: S.mode, variant: S.variant, seed: S.seed, start: S.start, end: Date.now(), ms: Math.round(S.ms), status, got: sum(x => x.got), max: sum(x => x.pts), items, ...(S.refs ? { refs: S.refs } : {}) };
-    const all = history_();
-    all.push(a);
-    if (store(KEY, all)) localStorage.removeItem(CUR);
+    if (S.room) { if (klass.finish(S.room, a)) localStorage.removeItem(CUR); } // goes to the teacher, not into the history of this computer
+    else {
+      const all = history_();
+      all.push(a);
+      if (store(KEY, all)) localStorage.removeItem(CUR);
+    }
     clearInterval(timer);
     S = Q = null;
     return a;
@@ -281,7 +286,7 @@
       <p class="muted small">${number(i)} klausimas iš ${number(Q.length)} · ${q.pts} ${q.pts === 1 ? 'taškas' : 'taškai'}${q.tag ? ` · ${q.tag}` : ''}</p>
       <p class="ask">${q.q}</p>${q.fig ? `<div class="fig">${q.fig}</div>` : ''}${control(q, s)}
       ${hints}${note ? `<p class="msg no" role="status">${note}</p>` : ''}${verdict}${foot}</section>`;
-    app.innerHTML = `<div lang="lt"><div class="bar"><div><h1>${SUBJ[S.subject].lt}</h1><span class="muted">${MODE[S.mode].lt}</span></div>
+    app.innerHTML = `<div lang="lt"><div class="bar"><div><h1>${SUBJ[S.subject].lt}</h1><span class="muted">${MODE[S.mode].lt}${S.room ? ` · Nr. ${S.room.seat}` : ''}</span></div>
       <div class="row"><span class="clock" aria-label="Laikas"></span><button class="btn" data-act="sum">Suvestinė</button></div></div>
       <div class="dots">${Q.map((x, k) => { const t = S.items[k]; return `<button class="dot ${x.pts ? '' : 'txt'} ${t.done ? (t.got === x.pts ? 'ok' : 'no') : touched(x, t.g) ? 'has' : ''} ${t.mark ? 'mark' : ''} ${k === i ? 'now' : ''}" data-go="${k}" aria-label="${x.pts ? number(k) + ' klausimas' : x.topic}" ${k === i ? 'aria-current="true"' : ''}>${x.pts ? number(k) : 'T'}</button>`; }).join('')}</div>
       ${body}</div>`;
@@ -382,8 +387,9 @@
     }).join('') + (pickS === 'math' ? `<label class="opt"><input type="radio" name="v" value="0" ${first ? '' : 'checked'}><b>Новые числа</b><span>каждый раз другой тест</span></label>` : '');
     app.innerHTML = `<div class="stack">
       <div><h1>Готовимся к проверке за 4 класс</h1></div>
+      ${klass.homeBox()}
       ${countdowns()}
-      ${cur ? `<div class="note"><span>Есть незаконченный тест: ${SUBJ[cur.subject].name}, ${MODE[cur.mode].name.toLowerCase()}.</span><div class="row"><button class="btn" data-act="resume">Продолжить</button><button class="btn" data-act="stop">Завершить и записать</button></div></div>` : ''}
+      ${cur ? `<div class="note"><span>Есть незаконченный тест${cur.room ? ` класса, номер ${cur.room.seat}` : ''}: ${SUBJ[cur.subject].name}, ${MODE[cur.mode].name.toLowerCase()}.</span><div class="row"><button class="btn" data-act="resume">Продолжить</button><button class="btn" data-act="stop">Завершить и записать</button></div></div>` : ''}
       ${all.length ? weakBox() : ''}
       <form class="stack" id="setup">
         <fieldset class="pick"><legend>Предмет</legend>${['math', 'lit'].map(k => `<label class="opt"><input type="radio" name="s" value="${k}" ${pickS === k ? 'checked' : ''}><b>${SUBJ[k].name}</b><span>${k === 'math' ? '20 заданий, 30 баллов' : '25 вопросов по 1 баллу, два текста'}</span></label>`).join('')}</fieldset>
@@ -459,12 +465,16 @@
       <p class="exp" lang="lt">${q.exp}</p>${help(q, g, full)}`;
   }
   function viewResult(id) {
-    const a = history_().find(x => x.id === id);
+    const own = history_().find(x => x.id === id), a = own || klass.last(id);
     if (!a) { app.innerHTML = '<p>Такой попытки нет в истории.</p>'; return; }
+    app.innerHTML = own ? resultHtml(a) : resultHtml(a, klass.pupilParts());
+  }
+  // parts: for a class test, what stands above the title and at the bottom instead of the buttons
+  function resultHtml(a, parts) {
     const qs = a.content === CONTENT ? build(a) : null;
     const scored = a.items.filter(x => x.pts), areas = [...new Set(scored.map(x => x.area))];
     const wrong = scored.filter(x => x.got < x.pts).length;
-    const fixBox = !qs || !wrong ? '' : `<div class="note"><span><b>Исправить ошибки.</b> ${a.subject === 'math' ? 'Те же задания ещё раз и к каждому похожее с новыми числами.' : 'Те же вопросы ещё раз, ответы в другом порядке.'} Можно открыть подсказку, после ошибки есть вторая попытка.</span><button class="btn main" data-act="fix" data-id="${esc(a.id)}">Исправить ошибки: ${wrong}</button></div>`;
+    const fixBox = parts || !qs || !wrong ? '' : `<div class="note"><span><b>Исправить ошибки.</b> ${a.subject === 'math' ? 'Те же задания ещё раз и к каждому похожее с новыми числами.' : 'Те же вопросы ещё раз, ответы в другом порядке.'} Можно открыть подсказку, после ошибки есть вторая попытка.</span><button class="btn main" data-act="fix" data-id="${esc(a.id)}">Исправить ошибки: ${wrong}</button></div>`;
     let seen = null;
     let no = 0;
     const rows = a.items.map((x, i) => {
@@ -477,7 +487,7 @@
         <span>${esc(x.topic)}${extra ? ` <span class="muted small">(${extra})</span>` : ''}</span><span class="muted small t">${dur(x.ms)}</span><span class="nb">${x.got} из ${x.pts}</span></summary>
         <div class="in"><p class="muted small">Время на задание: ${dur(x.ms)}</p>${q ? review(q, x, full) : `<p>Ответ: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given || 'нет ответа')}</b></p>${full ? '' : `<p>Верно: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}`}</div></details>`;
     }).join('');
-    app.innerHTML = `<div class="stack"><div><h1>${SUBJ[a.subject].name}: ${a.got} из ${a.max}</h1>
+    return `<div class="stack">${parts ? parts.head : ''}<div><h1>${SUBJ[a.subject].name}: ${a.got} из ${a.max}</h1>
       <p class="muted">${new Date(a.start).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })} · ${MODE[a.mode].name} · ${a.mode === 'topic' ? '' : (a.variant ? 'вариант ' + a.variant : 'новые числа') + ' · '}${STATUS[a.status]}</p></div>
       <div class="tiles"><div class="tile"><div class="big">${pct(a.got, a.max)}%</div><span>результат</span></div>
         <div class="tile"><div class="big">${scored.filter(x => x.got === x.pts).length} из ${scored.length}</div><span>заданий верно</span></div>
@@ -485,7 +495,7 @@
       ${fixBox}
       <section class="card"><h2>По разделам</h2>${meterTable(areas.map(k => { const l = scored.filter(x => x.area === k); return { name: AREA[k], got: l.reduce((t, x) => t + x.got, 0), max: l.reduce((t, x) => t + x.pts, 0), ms: l.reduce((t, x) => t + x.ms, 0) }; }), 'Раздел', 'Время')}</section>
       <section class="card"><h2>Все задания</h2><p class="muted small">Время идёт, пока задание открыто и не проверено. Чтение текста считается отдельно.</p>${rows}</section>
-      <div class="row"><a class="btn main" style="text-decoration:none" href="#home">К тестам</a>${extra(a.mode) ? '' : `<button class="btn" data-act="again" data-id="${esc(a.id)}">Пройти этот вариант ещё раз</button>`}</div></div>`;
+      ${parts ? parts.foot : `<div class="row"><a class="btn main" style="text-decoration:none" href="#home">К тестам</a>${extra(a.mode) ? '' : `<button class="btn" data-act="again" data-id="${esc(a.id)}">Пройти этот вариант ещё раз</button>`}</div>`}</div>`;
   }
   const meterTable = (rows, head, timeHead) => `<div class="scroll"><table><thead><tr><th>${head}</th><th>Баллы</th><th class="n">%</th><th class="n">${timeHead}</th></tr></thead><tbody>${rows.map(r =>
     `<tr><td>${esc(r.name)}</td><td><div class="meter"><i style="width:${pct(r.got, r.max)}%"></i></div></td><td class="n">${pct(r.got, r.max)}</td><td class="n">${dur(r.ms)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -614,6 +624,7 @@
   });
   app.addEventListener('submit', e => {
     e.preventDefault();
+    if (e.target.id !== 'setup') return; // class.js has its own forms
     const f = new FormData(e.target);
     start(f.get('s'), f.get('m'), +f.get('v'));
   });
@@ -734,13 +745,30 @@
   window.addEventListener('pagehide', () => { if (S) { tick(); if (S) store(CUR, S); } });
 
   function route() {
-    const [name, id] = (location.hash.slice(1) || 'home').split('/');
+    const [name, id, more] = (location.hash.slice(1) || 'home').split('/');
     if (S && name !== 'test') { tick(); if (S) store(CUR, S); clearInterval(timer); S = Q = null; }
     tip.hidden = true;
     document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
-    ({ test: viewTest, result: () => viewResult(id), history: viewHistory, stats: viewStats }[name] || viewHome)();
+    ({ test: viewTest, result: () => viewResult(id), history: viewHistory, stats: viewStats, ...klass.views }[name] || viewHome)(id, more);
     window.scrollTo(0, 0);
   }
+  // What a pupil sent, turned back into an attempt. Only numbers and answers are taken from it; the tasks are built here.
+  function inflate(test, r) {
+    if (!r || r.content !== CONTENT || !STATUS[r.status] || !Array.isArray(r.items)) return null;
+    const a = { id: '', content: CONTENT, subject: test.subject, mode: test.mode, variant: test.variant, seed: test.seed, status: r.status };
+    const num = (v, most) => Number.isFinite(v) && v > 0 ? Math.min(Math.round(v), most) : 0, day = 86400000;
+    const safe = g => typeof g === 'string' ? g.replace(/[<>&"'`]/g, '').slice(0, 40) : g;
+    a.items = build(a).map((q, i) => {
+      const x = r.items[i] || {}, raw = Array.isArray(x.g) ? x.g.map(safe) : x.g ?? null;
+      const g = rawAnswer(q, { g: q.type === 'checks' && Array.isArray(raw) ? [...new Set(raw)] : raw }) ?? blank(q);
+      return { topic: q.topic, area: q.area, pts: q.pts, got: grade(q, g), ms: num(x.ms, day), hints: num(x.hints, 9), tries: num(x.tries, 9), answered: touched(q, g), given: asText(q, g), right: rightText(q), g };
+    });
+    a.ms = num(r.ms, day);
+    a.got = a.items.reduce((t, x) => t + x.got, 0);
+    a.max = a.items.reduce((t, x) => t + x.pts, 0);
+    return a;
+  }
+  const klass = window.NMPP.klass({ app, esc, pct, dur, plural, load, store, SUBJ, MODE, STATUS, CONTENT, variants: { math: MATH_VARIANTS, lit: LIT_VARIANTS }, start, build, inflate, resultHtml, rightText });
   window.addEventListener('hashchange', route);
   navigator.storage?.persist?.();
   route();
