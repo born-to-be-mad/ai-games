@@ -160,3 +160,14 @@ blockquote{margin:0;padding:4px 0 4px 14px;border-left:4px solid var(--sun)} mar
 
 /* weak topics */
 .weak ul{list-style:none;margin:0 0 14px;padding:0} .weak li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--soft)} .weak .pick{gap:14px 36px}
+
+/* class tests */
+.join{justify-content:space-between} .join label{flex:1 1 220px}
+.code{width:9.5em;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-size:1.3rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase}
+.seats{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))} .seats .btn{padding:0;font-size:1.15rem}
+.login{max-width:420px;margin:0 auto} .login label,.make label{display:block;font-weight:600} .login input,.make input,.make select{display:block;width:100%;margin-top:4px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);font-weight:400}
+.make{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.bigcode{font:800 clamp(2.4rem,9vw,4.5rem)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
+.bar h1{margin:0}
+.note .btn:not(.main){color:var(--ink)} /* the yellow box has dark text in both themes, its buttons do not */
+@media (max-width:480px){nav{flex-wrap:wrap}nav a{padding:8px 9px}}
