@@ -8,18 +8,23 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home">Тренажёр 4 класса</a>
+  <a class="brand" href="#home" data-lt="4 klasės treniruoklis">Тренажёр 4 класса</a>
   <nav aria-label="Разделы">
-    <a href="#home" data-nav="home">Тесты</a>
-    <a href="#history" data-nav="history">История</a>
-    <a href="#stats" data-nav="stats">Статистика</a>
+    <a href="#home" data-nav="home" data-lt="Testai">Тесты</a>
+    <a href="#history" data-nav="history" data-lt="Istorija">История</a>
+    <a href="#stats" data-nav="stats" data-lt="Statistika">Статистика</a>
   </nav>
+  <div class="lang" role="group" aria-label="Kalba / Язык">
+    <button data-lang="lt" lang="lt" title="Lietuvių">LT</button><button data-lang="ru" lang="ru" title="Русский">RU</button>
+  </div>
 </header>
 <main id="app"></main>
 <div id="tip" role="status" hidden></div>
+<script src="lang.js"></script>
 <script src="math.js"></script>
 <script src="explain.js"></script>
 <script src="explain-lit.js"></script>
+<script src="explain-lit-lt.js"></script>
 <script src="lit.js"></script>
 <script src="config.js"></script>
 <script src="class.js"></script>
