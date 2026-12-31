@@ -26,6 +26,10 @@ button,input,select{font:inherit;color:inherit}
 nav{display:flex;gap:4px}
 nav a{padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:600}
 nav a.on{background:var(--tint);color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lang button{border:0;background:none;color:var(--muted);font-weight:600;font-size:.88rem;padding:8px 11px;cursor:pointer}
+.lang [aria-pressed=true]{background:var(--tint);color:var(--ink)}
+.lang :focus-visible{outline-offset:-3px}
 main{max-width:1080px;margin:0 auto;padding:28px 24px 64px}
 .muted{color:var(--muted)} .small{font-size:.88rem} .nb{white-space:nowrap}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
@@ -170,4 +174,4 @@ blockquote{margin:0;padding:4px 0 4px 14px;border-left:4px solid var(--sun)} mar
 .bigcode{font:800 clamp(2.4rem,9vw,4.5rem)/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
 .bar h1{margin:0}
 .note .btn:not(.main){color:var(--ink)} /* the yellow box has dark text in both themes, its buttons do not */
-@media (max-width:480px){nav{flex-wrap:wrap}nav a{padding:8px 9px}}
+@media (max-width:480px){nav{flex-wrap:wrap;order:1}nav a{padding:8px 9px}}

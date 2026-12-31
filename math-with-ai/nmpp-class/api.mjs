@@ -14,7 +14,7 @@ export const rpc = (fn, body = {}, token) => post('/rest/v1/rpc/nmpp_' + fn, bod
 export const login = async (email, password) => (await post('/auth/v1/token?grant_type=password', { email, password })).access_token;
 
 const box = vm.createContext({});
-for (const f of ['math', 'explain', 'explain-lit', 'lit']) vm.runInContext(readFileSync(path.resolve(import.meta.dirname, `../nmpp-4kl/${f}.js`), 'utf8'), box, { filename: f });
+for (const f of ['lang', 'math', 'explain', 'explain-lit', 'explain-lit-lt', 'lit']) vm.runInContext(readFileSync(path.resolve(import.meta.dirname, `../nmpp-4kl/${f}.js`), 'utf8'), box, { filename: f });
 const { buildMath, buildLit } = box.NMPP;
 export const build = t => t.subject === 'math' ? buildMath(t.seed) : buildLit(t.variant, t.seed);
 export function answer(q, right) {

@@ -1,40 +1,41 @@
 (function () {
   'use strict';
-  const { buildMath, buildLit, mathTask, mathKinds, explain, LIT_VARIANTS } = window.NMPP;
+  const { T, buildMath, buildLit, mathTask, mathKinds, explain, LIT_VARIANTS } = window.NMPP;
   const CONTENT = 2; // bump when tasks change: old attempts then show saved text only
   const KEY = 'nmpp4.history', CUR = 'nmpp4.current';
   const EXAM_MS = 60 * 60 * 1000, SLEEP_MS = 120 * 1000, MATH_VARIANTS = 6;
 
   const SUBJ = {
-    math: { name: 'Математика', lt: 'Matematika', date: '2027-03-03', color: 'var(--s-math)' },
-    lit: { name: 'Литовский', lt: 'Lietuvių kalba', date: '2027-03-01', color: 'var(--s-lit)' },
+    math: { name: T('Математика', 'Matematika'), lt: 'Matematika', date: '2027-03-03', color: 'var(--s-math)' },
+    lit: { name: T('Литовский', 'Lietuvių kalba'), lt: 'Lietuvių kalba', date: '2027-03-01', color: 'var(--s-lit)' },
   };
   const MODE = {
-    exam: { name: 'Экзамен', lt: 'Testas', about: '60 минут, без подсказок. Разбор только в конце.' },
-    train: { name: 'Тренировка', lt: 'Treniruotė', about: 'После каждого задания видно, верно или нет, и разбор ошибки.' },
-    hint: { name: 'С подсказками', lt: 'Su užuominomis', about: 'Можно открыть подсказку. После ошибки есть вторая попытка.' },
-    fix: { name: 'Работа над ошибками', lt: 'Klaidų taisymas', about: '' }, // started from a result, not from the home page
-    topic: { name: 'Слабые темы', lt: 'Silpnos temos', about: '' }, // built from the history
+    exam: { name: T('Экзамен', 'Egzaminas'), lt: 'Testas', about: T('60 минут, без подсказок. Разбор только в конце.', '60 minučių, be užuominų. Paaiškinimai tik pabaigoje.') },
+    train: { name: T('Тренировка', 'Treniruotė'), lt: 'Treniruotė', about: T('После каждого задания видно, верно или нет, и разбор ошибки.', 'Po kiekvienos užduoties matysi, ar teisinga, ir klaidos paaiškinimą.') },
+    hint: { name: T('С подсказками', 'Su užuominomis'), lt: 'Su užuominomis', about: T('Можно открыть подсказку. После ошибки есть вторая попытка.', 'Galima atsiversti užuominą. Suklydus galima bandyti antrą kartą.') },
+    fix: { name: T('Работа над ошибками', 'Klaidų taisymas'), lt: 'Klaidų taisymas', about: '' }, // started from a result, not from the home page
+    topic: { name: T('Слабые темы', 'Silpnos temos'), lt: 'Silpnos temos', about: '' }, // built from the history
   };
-  const AREA = { S: 'Числа и счёт', M: 'Модели и связи', G: 'Геометрия и измерения', D: 'Данные и вероятность', R: 'Чтение', W: 'Составление текста', K: 'Знание языка' };
-  const STATUS = { done: 'закончен', timeout: 'время вышло', stopped: 'прерван' };
+  const AREA = { S: T('Числа и счёт', 'Skaičiai ir skaičiavimai'), M: T('Модели и связи', 'Modeliai ir sąryšiai'), G: T('Геометрия и измерения', 'Geometrija ir matavimai'), D: T('Данные и вероятность', 'Duomenys ir tikimybės'), R: T('Чтение', 'Skaitymas'), W: T('Составление текста', 'Teksto kūrimas'), K: T('Знание языка', 'Kalbos pažinimas') };
+  const STATUS = { done: T('закончен', 'baigtas'), timeout: T('время вышло', 'baigėsi laikas'), stopped: T('прерван', 'nutrauktas') };
 
   const app = document.getElementById('app'), tip = document.getElementById('tip');
   const $ = (s, el = app) => el.querySelector(s), $$ = (s, el = app) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const plain = html => { const d = new DOMParser().parseFromString(String(html).replace(/<\/span><span>/g, '/'), 'text/html'); return d.body.textContent.trim(); };
   const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
-  const dur = ms => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : m ? `${m} мин ${s % 60} с` : `${s} с`; };
+  const dur = ms => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)} ${T('ч', 'val.')} ${m % 60} ${T('мин', 'min.')}` : m ? `${m} ${T('мин', 'min.')} ${s % 60} ${T('с', 's')}` : `${s} ${T('с', 's')}`; };
   const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
   const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const dayRu = k => { const [y, m, d] = k.split('-'); return `${d}.${m}.${y}`; };
-  const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
+  const dayText = k => { const [y, m, d] = k.split('-'); return T(`${d}.${m}.${y}`, k); };
+  const dayShort = k => { const [, m, d] = k.split('-'); return T(`${d}.${m}`, `${m}-${d}`); };
+  const plural = T.form;
 
   /* ---------- storage ---------- */
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   function store(k, v) {
     try { localStorage.setItem(k, JSON.stringify(v)); return true; }
-    catch { alert('Браузер не смог сохранить данные. Скачайте копию истории на странице «История».'); return false; }
+    catch { alert(T('Браузер не смог сохранить данные. Скачайте копию истории на странице «История».', 'Naršyklė negalėjo išsaugoti duomenų. Atsisiųskite istorijos kopiją puslapyje „Istorija“.')); return false; }
   }
   const history_ = () => load(KEY, []);
   // refs: a set of single tasks; { seed, i } is a place in a test (v: its variant), { seed, id } a new task of one kind
@@ -166,9 +167,9 @@
   }
   function weakBox() {
     const all = history_();
-    return `<section class="card weak"><h2>Короткая тренировка по слабым темам</h2><p class="muted small">Тренажёр сам выбирает темы, где в последних попытках меньше 80%. Есть подсказки и вторая попытка.</p><div class="pick">${['math', 'lit'].map(k => {
+    return `<section class="card weak"><h2>${T('Короткая тренировка по слабым темам', 'Trumpa silpnų temų treniruotė')}</h2><p class="muted small">${T('Тренажёр сам выбирает темы, где в последних попытках меньше 80%. Есть подсказки и вторая попытка.', 'Treniruoklis pats parenka temas, kurių paskutiniai rezultatai mažesni nei 80%. Yra užuominų ir antras bandymas.')}</p><div class="pick">${['math', 'lit'].map(k => {
       const w = weakTopics(k), any = all.some(a => a.subject === k && a.items.some(x => x.pts && (x.answered || a.status !== 'stopped')));
-      return `<div><h3>${SUBJ[k].name}</h3>${w.length ? `<ul>${w.map(t => `<li><span lang="lt">${esc(t.topic)}</span><b>${Math.round(t.score * 100)}%</b></li>`).join('')}</ul><button class="btn main" data-act="topics" data-k="${k}">Тренировать: ${SUBJ[k].name.toLowerCase()}</button>` : `<p>${any ? 'Слабых тем сейчас нет.' : 'Сначала реши хотя бы один тест, и здесь появятся темы.'}</p>`}</div>`;
+      return `<div><h3>${SUBJ[k].name}</h3>${w.length ? `<ul>${w.map(t => `<li><span lang="lt">${esc(t.topic)}</span><b>${Math.round(t.score * 100)}%</b></li>`).join('')}</ul><button class="btn main" data-act="topics" data-k="${k}">${T('Тренировать: ', 'Treniruotis: ')}${SUBJ[k].name.toLowerCase()}</button>` : `<p>${any ? T('Слабых тем сейчас нет.', 'Silpnų temų dabar nėra.') : T('Сначала реши хотя бы один тест, и здесь появятся темы.', 'Pirmiausia išspręsk bent vieną testą, ir čia atsiras temos.')}</p>`}</div>`;
     }).join('')}</div></section>`;
   }
   function resume() {
@@ -337,16 +338,17 @@
     drawTest();
   }
   /* ---------- countdown to the exams ---------- */
-  const DIAL = [['d', 90, 'дней'], ['h', 73, 'часов'], ['m', 56, 'минут'], ['s', 39, 'секунд']];
-  const WORDS = { d: ['день', 'дня', 'дней'], h: ['час', 'часа', 'часов'], m: ['минута', 'минуты', 'минут'], s: ['секунда', 'секунды', 'секунд'] };
+  const DIAL = [['d', 90], ['h', 73], ['m', 56], ['s', 39]];
+  const WORDS = T({ d: ['день', 'дня', 'дней'], h: ['час', 'часа', 'часов'], m: ['минута', 'минуты', 'минут'], s: ['секунда', 'секунды', 'секунд'] },
+    { d: ['diena', 'dienos', 'dienų'], h: ['valanda', 'valandos', 'valandų'], m: ['minutė', 'minutės', 'minučių'], s: ['sekundė', 'sekundės', 'sekundžių'] });
   const FULL = { d: 70, h: 24, m: 60, s: 60 }; // the day ring is full ten weeks before the exam
   const examAt = k => Date.parse(SUBJ[k].date + 'T09:00:00+02:00'); // 9:00 in Vilnius, winter time
   let countTimer = 0;
   function countdowns() {
-    const cards = ['lit', 'math'].filter(k => examAt(k) > Date.now()).map(k => `<section class="count ${k}" data-count="${k}" role="group" aria-label="До экзамена: ${SUBJ[k].name}, ${dayRu(SUBJ[k].date)}">
+    const cards = ['lit', 'math'].filter(k => examAt(k) > Date.now()).map(k => `<section class="count ${k}" data-count="${k}" role="group" aria-label="${T('До экзамена: ', 'Iki egzamino: ')}${SUBJ[k].name}, ${dayText(SUBJ[k].date)}">
       <svg viewBox="0 0 200 200" aria-hidden="true">${DIAL.map(([u, r]) => `<circle class="rail" cx="100" cy="100" r="${r}"/><circle class="arc ${u}" data-arc="${u}" cx="100" cy="100" r="${r}" pathLength="100"/>`).join('')}</svg>
-      <div><h2>${SUBJ[k].name}</h2><p class="small muted">${dayRu(SUBJ[k].date)}, 9:00</p>
-      <div class="units">${DIAL.map(([u, , w]) => `<span class="unit ${u}"><b data-num="${u}"></b><small data-word="${u}">${w}</small></span>`).join('')}</div></div></section>`);
+      <div><h2>${SUBJ[k].name}</h2><p class="small muted">${dayText(SUBJ[k].date)}, 9:00</p>
+      <div class="units">${DIAL.map(([u]) => `<span class="unit ${u}"><b data-num="${u}"></b><small data-word="${u}">${WORDS[u][2]}</small></span>`).join('')}</div></div></section>`);
     return cards.length ? `<div class="counts">${cards.join('')}</div>` : '';
   }
   function runCountdowns() {
@@ -383,19 +385,19 @@
     if (first > n) first = pickS === 'math' ? 0 : 1;
     const vars = Array.from({ length: n }, (_, i) => i + 1).map(v => {
       const p = past(v), best = Math.max(...p.map(a => pct(a.got, a.max)));
-      return `<label class="opt"><input type="radio" name="v" value="${v}" ${v === first ? 'checked' : ''}><b>Вариант ${v}</b><span>${p.length ? `пройден ${p.length} ${plural(p.length, 'раз', 'раза', 'раз')}, лучший ${best}%` : 'ещё не решал'}</span></label>`;
-    }).join('') + (pickS === 'math' ? `<label class="opt"><input type="radio" name="v" value="0" ${first ? '' : 'checked'}><b>Новые числа</b><span>каждый раз другой тест</span></label>` : '');
+      return `<label class="opt"><input type="radio" name="v" value="${v}" ${v === first ? 'checked' : ''}><b>${T(`Вариант ${v}`, `${v} variantas`)}</b><span>${p.length ? T(`пройден ${p.length} ${plural(p.length, 'раз', 'раза', 'раз')}, лучший ${best}%`, `spręsta ${p.length} ${plural(p.length, 'kartą', 'kartus', 'kartų')}, geriausias ${best}%`) : T('ещё не решал', 'dar nespręsta')}</span></label>`;
+    }).join('') + (pickS === 'math' ? `<label class="opt"><input type="radio" name="v" value="0" ${first ? '' : 'checked'}><b>${T('Новые числа', 'Nauji skaičiai')}</b><span>${T('каждый раз другой тест', 'kaskart kitas testas')}</span></label>` : '');
     app.innerHTML = `<div class="stack">
-      <div><h1>Готовимся к проверке за 4 класс</h1></div>
+      <div><h1>${T('Готовимся к проверке за 4 класс', 'Ruošiamės 4 klasės patikrinimui')}</h1></div>
       ${klass.homeBox()}
       ${countdowns()}
-      ${cur ? `<div class="note"><span>Есть незаконченный тест${cur.room ? ` класса, номер ${cur.room.seat}` : ''}: ${SUBJ[cur.subject].name}, ${MODE[cur.mode].name.toLowerCase()}.</span><div class="row"><button class="btn" data-act="resume">Продолжить</button><button class="btn" data-act="stop">Завершить и записать</button></div></div>` : ''}
+      ${cur ? `<div class="note"><span>${T('Есть незаконченный тест', 'Yra nebaigtas testas')}${cur.room ? T(` класса, номер ${cur.room.seat}`, ` su klase, numeris ${cur.room.seat}`) : ''}: ${SUBJ[cur.subject].name}, ${MODE[cur.mode].name.toLowerCase()}.</span><div class="row"><button class="btn" data-act="resume">${T('Продолжить', 'Tęsti')}</button><button class="btn" data-act="stop">${T('Завершить и записать', 'Baigti ir įrašyti')}</button></div></div>` : ''}
       ${all.length ? weakBox() : ''}
       <form class="stack" id="setup">
-        <fieldset class="pick"><legend>Предмет</legend>${['math', 'lit'].map(k => `<label class="opt"><input type="radio" name="s" value="${k}" ${pickS === k ? 'checked' : ''}><b>${SUBJ[k].name}</b><span>${k === 'math' ? '20 заданий, 30 баллов' : '25 вопросов по 1 баллу, два текста'}</span></label>`).join('')}</fieldset>
-        <fieldset class="pick"><legend>Режим</legend>${['exam', 'train', 'hint'].map(k => `<label class="opt"><input type="radio" name="m" value="${k}" ${pickM === k ? 'checked' : ''}><b>${MODE[k].name}</b><span>${MODE[k].about}</span></label>`).join('')}</fieldset>
-        <fieldset class="pick vars"><legend>Вариант</legend>${vars}</fieldset>
-        <button class="btn main">Начать тест</button>
+        <fieldset class="pick"><legend>${T('Предмет', 'Dalykas')}</legend>${['math', 'lit'].map(k => `<label class="opt"><input type="radio" name="s" value="${k}" ${pickS === k ? 'checked' : ''}><b>${SUBJ[k].name}</b><span>${k === 'math' ? T('20 заданий, 30 баллов', '20 užduočių, 30 taškų') : T('25 вопросов по 1 баллу, два текста', '25 klausimai po 1 tašką, du tekstai')}</span></label>`).join('')}</fieldset>
+        <fieldset class="pick"><legend>${T('Режим', 'Režimas')}</legend>${['exam', 'train', 'hint'].map(k => `<label class="opt"><input type="radio" name="m" value="${k}" ${pickM === k ? 'checked' : ''}><b>${MODE[k].name}</b><span>${MODE[k].about}</span></label>`).join('')}</fieldset>
+        <fieldset class="pick vars"><legend>${T('Вариант', 'Variantas')}</legend>${vars}</fieldset>
+        <button class="btn main">${T('Начать тест', 'Pradėti testą')}</button>
       </form></div>`;
     runCountdowns();
   }
@@ -424,20 +426,20 @@
   function compare(q, g) {
     if (q.type === 'choice' || q.type === 'checks') {
       const mine = i => q.type === 'choice' ? g === i : g.includes(i), good = i => q.type === 'choice' ? q.ans === i : q.ans.includes(i);
-      return `<ul class="marks ${q.pics ? 'pics' : ''}">${q.options.map((o, i) => `<li class="${good(i) ? 'good' : mine(i) ? 'bad' : ''}"><span class="sign">${good(i) ? '✓' : mine(i) ? '✗' : ''}</span><span lang="lt">${o}</span>${mine(i) ? `<em>${good(i) ? 'твой ответ, верно' : 'твой ответ'}</em>` : good(i) ? '<em>правильный ответ</em>' : ''}</li>`).join('')}</ul>`;
+      return `<ul class="marks ${q.pics ? 'pics' : ''}">${q.options.map((o, i) => `<li class="${good(i) ? 'good' : mine(i) ? 'bad' : ''}"><span class="sign">${good(i) ? '✓' : mine(i) ? '✗' : ''}</span><span lang="lt">${o}</span>${mine(i) ? `<em>${good(i) ? T('твой ответ, верно', 'tavo atsakymas, teisingai') : T('твой ответ', 'tavo atsakymas')}</em>` : good(i) ? `<em>${T('правильный ответ', 'teisingas atsakymas')}</em>` : ''}</li>`).join('')}</ul>`;
     }
     if (q.type === 'digits') {
       const a = answers(q), all = a.every((x, i) => x === g[i]);
-      return `<div class="pair"><figure><figcaption>Твой ответ</figcaption>${gridView(q, g, a)}</figure>${all ? '' : `<figure><figcaption>Как правильно</figcaption>${gridView(q, a, a)}</figure>`}</div>`;
+      return `<div class="pair"><figure><figcaption>${T('Твой ответ', 'Tavo atsakymas')}</figcaption>${gridView(q, g, a)}</figure>${all ? '' : `<figure><figcaption>${T('Как правильно', 'Kaip teisinga')}</figcaption>${gridView(q, a, a)}</figure>`}</div>`;
     }
     const table = (head, rows) => `<div class="scroll"><table class="cmp"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody lang="lt">${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-    const cell = (ok, mine) => mine === '' ? '<span class="muted" lang="ru">пусто</span>' : ok ? `${yes('✓')} ${mine}` : `${no_('✗')} ${mine}`;
-    if (q.type === 'input') return table(['Вопрос', 'Твой ответ', 'Правильно'], q.fields.map((f, i) => { const u = f.unit ? ' ' + f.unit : ''; return [f.label || 'Atsakymas', cell(fieldOk(f, g[i]), String(g[i]).trim() === '' ? '' : (f.pre || '') + esc(g[i]) + u), yes((f.pre || '') + f.ans + u)]; }));
+    const cell = (ok, mine) => mine === '' ? `<span class="muted" lang="${T.lang}">${T('пусто', 'tuščia')}</span>` : ok ? `${yes('✓')} ${mine}` : `${no_('✗')} ${mine}`;
+    if (q.type === 'input') return table([T('Вопрос', 'Klausimas'), T('Твой ответ', 'Tavo atsakymas'), T('Правильно', 'Teisingai')], q.fields.map((f, i) => { const u = f.unit ? ' ' + f.unit : ''; return [f.label || 'Atsakymas', cell(fieldOk(f, g[i]), String(g[i]).trim() === '' ? '' : (f.pre || '') + esc(g[i]) + u), yes((f.pre || '') + f.ans + u)]; }));
     const a = answers(q);
-    if (q.type === 'match') return table(['', 'Твой ответ', 'Правильно'], q.left.map((l, i) => [l, cell(g[i] === a[i], g[i] === null ? '' : q.options[g[i]]), yes(q.options[a[i]])]));
+    if (q.type === 'match') return table(['', T('Твой ответ', 'Tavo atsakymas'), T('Правильно', 'Teisingai')], q.left.map((l, i) => [l, cell(g[i] === a[i], g[i] === null ? '' : q.options[g[i]]), yes(q.options[a[i]])]));
     const all = pool(q);
     if (q.type === 'gap') return `<p class="filled" lang="lt">${q.gapText.replace(/\{(\d)\}/g, (_, k) => g[k] === +k ? yes(all[k]) : `${g[k] === null ? '' : `<s class="no-t">${all[g[k]]}</s> `}${yes(all[k])}`)}</p>`;
-    return table(['', 'Твой порядок', 'Правильный порядок'], q.items.map((t, i) => [i + 1, cell(g[i] === i, g[i] === null ? '' : all[g[i]]), t]));
+    return table(['', T('Твой порядок', 'Tavo eilė'), T('Правильный порядок', 'Teisinga eilė')], q.items.map((t, i) => [i + 1, cell(g[i] === i, g[i] === null ? '' : all[g[i]]), t]));
   }
   // Where the text gives the answer: only the paragraphs and table rows that matter.
   function places(q) {
@@ -447,26 +449,26 @@
       const rows = (t[2] || []).filter(r => marks.includes('#' + r[0])).map(r => `<p><mark>${r[0]}: ${r[1]}</mark></p>`).join('');
       return ps || rows ? `<p class="small muted">${t[0]}</p>${ps}${rows}` : '';
     }).join('');
-    return `<h4>Где ответ в тексте</h4><blockquote lang="lt">${out}</blockquote>`;
+    return `<h4>${T('Где ответ в тексте', 'Kur tekste yra atsakymas')}</h4><blockquote lang="lt">${out}</blockquote>`;
   }
-  // Likely cause (when the answer is wrong) and the full explanation in Russian.
+  // Likely cause (when the answer is wrong) and the full explanation in the language of the interface.
   function help(q, g, right, open) {
     const e = explain(q, g, right);
     if (!e.steps.length) return '';
-    return `<div lang="ru">${e.slip.length ? `<div class="msg cause"><b>В чём ошибка.</b> ${e.slip.join(' ')}</div>` : ''}
-      <details class="ru" ${open ? 'open' : ''}><summary class="btn">Объяснить по-русски</summary><div>${e.steps.length > 1 ? `<ol>${e.steps.map(t => `<li>${t}</li>`).join('')}</ol>` : `<p>${e.steps[0]}</p>`}${e.fig ? `<div class="fig">${e.fig}</div>` : ''}${places(q)}</div></details></div>`;
+    return `<div lang="${T.lang}">${e.slip.length ? `<div class="msg cause"><b>${T('В чём ошибка.', 'Kur klaida.')}</b> ${e.slip.join(' ')}</div>` : ''}
+      <details class="ru" ${open ? 'open' : ''}><summary class="btn">${T('Объяснить по-русски', 'Paaiškinti plačiau')}</summary><div>${e.steps.length > 1 ? `<ol>${e.steps.map(t => `<li>${t}</li>`).join('')}</ol>` : `<p>${e.steps[0]}</p>`}${e.fig ? `<div class="fig">${e.fig}</div>` : ''}${places(q)}</div></details></div>`;
   }
 
   /* ---------- result ---------- */
   function review(q, x, full) {
     const g = rawAnswer(q, x);
     return `<div lang="lt"><p>${q.q}</p>${q.fig ? `<div class="fig">${q.fig}</div>` : ''}</div>
-      ${!full && !x.given ? '<p class="no-t">Ответа нет.</p>' : ''}${g === null && q.type !== 'choice' ? `<p>Ответ: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given)}</b></p>${full ? '' : `<p>Верно: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}` : compare(q, g)}
+      ${!full && !x.given ? `<p class="no-t">${T('Ответа нет.', 'Atsakymo nėra.')}</p>` : ''}${g === null && q.type !== 'choice' ? `<p>${T('Ответ', 'Atsakymas')}: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given)}</b></p>${full ? '' : `<p>${T('Верно', 'Teisingai')}: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}` : compare(q, g)}
       <p class="exp" lang="lt">${q.exp}</p>${help(q, g, full)}`;
   }
   function viewResult(id) {
     const own = history_().find(x => x.id === id), a = own || klass.last(id);
-    if (!a) { app.innerHTML = '<p>Такой попытки нет в истории.</p>'; return; }
+    if (!a) { app.innerHTML = `<p>${T('Такой попытки нет в истории.', 'Tokio bandymo istorijoje nėra.')}</p>`; return; }
     app.innerHTML = own ? resultHtml(a) : resultHtml(a, klass.pupilParts());
   }
   // parts: for a class test, what stands above the title and at the bottom instead of the buttons
@@ -474,40 +476,40 @@
     const qs = a.content === CONTENT ? build(a) : null;
     const scored = a.items.filter(x => x.pts), areas = [...new Set(scored.map(x => x.area))];
     const wrong = scored.filter(x => x.got < x.pts).length;
-    const fixBox = parts || !qs || !wrong ? '' : `<div class="note"><span><b>Исправить ошибки.</b> ${a.subject === 'math' ? 'Те же задания ещё раз и к каждому похожее с новыми числами.' : 'Те же вопросы ещё раз, ответы в другом порядке.'} Можно открыть подсказку, после ошибки есть вторая попытка.</span><button class="btn main" data-act="fix" data-id="${esc(a.id)}">Исправить ошибки: ${wrong}</button></div>`;
+    const fixBox = parts || !qs || !wrong ? '' : `<div class="note"><span><b>${T('Исправить ошибки.', 'Ištaisyti klaidas.')}</b> ${a.subject === 'math' ? T('Те же задания ещё раз и к каждому похожее с новыми числами.', 'Tos pačios užduotys dar kartą ir prie kiekvienos panaši su naujais skaičiais.') : T('Те же вопросы ещё раз, ответы в другом порядке.', 'Tie patys klausimai dar kartą, atsakymai kita tvarka.')} ${T('Можно открыть подсказку, после ошибки есть вторая попытка.', 'Galima atsiversti užuominą, suklydus yra antras bandymas.')}</span><button class="btn main" data-act="fix" data-id="${esc(a.id)}">${T('Исправить ошибки', 'Ištaisyti klaidas')}: ${wrong}</button></div>`;
     let seen = null;
     let no = 0;
     const rows = a.items.map((x, i) => {
-      if (!x.pts) return `<div class="item read-row"><span>${esc(x.topic)}: чтение</span><span class="muted small">${dur(x.ms)}</span></div>`;
+      if (!x.pts) return `<div class="item read-row"><span>${esc(x.topic)}: ${T('чтение', 'skaitymas')}</span><span class="muted small">${dur(x.ms)}</span></div>`;
       no++;
       const full = x.got === x.pts, q = qs && qs[i];
-      const text = q && q.text && q.text !== seen ? (seen = q.text, `<details class="card"><summary>Текст: ${q.text[0]}</summary><div lang="lt">${textCard(q.text)}</div></details>`) : '';
-      const extra = [x.hints ? `подсказок: ${x.hints}` : '', x.tries > 1 ? 'со второй попытки' : ''].filter(Boolean).join(', ');
-      return `${text}<details class="item" ${full ? '' : 'open'}><summary><span class="muted">${no}</span><span class="${full ? 'ok-t' : 'no-t'}" aria-label="${full ? 'верно' : x.got ? 'частично' : 'неверно'}">${full ? '✓' : x.got ? '◐' : '✗'}</span>
-        <span>${esc(x.topic)}${extra ? ` <span class="muted small">(${extra})</span>` : ''}</span><span class="muted small t">${dur(x.ms)}</span><span class="nb">${x.got} из ${x.pts}</span></summary>
-        <div class="in"><p class="muted small">Время на задание: ${dur(x.ms)}</p>${q ? review(q, x, full) : `<p>Ответ: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given || 'нет ответа')}</b></p>${full ? '' : `<p>Верно: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}`}</div></details>`;
+      const text = q && q.text && q.text !== seen ? (seen = q.text, `<details class="card"><summary>${T('Текст', 'Tekstas')}: ${q.text[0]}</summary><div lang="lt">${textCard(q.text)}</div></details>`) : '';
+      const extra = [x.hints ? T(`подсказок: ${x.hints}`, `užuominų: ${x.hints}`) : '', x.tries > 1 ? T('со второй попытки', 'iš antro karto') : ''].filter(Boolean).join(', ');
+      return `${text}<details class="item" ${full ? '' : 'open'}><summary><span class="muted">${no}</span><span class="${full ? 'ok-t' : 'no-t'}" aria-label="${full ? T('верно', 'teisingai') : x.got ? T('частично', 'iš dalies') : T('неверно', 'neteisingai')}">${full ? '✓' : x.got ? '◐' : '✗'}</span>
+        <span>${esc(x.topic)}${extra ? ` <span class="muted small">(${extra})</span>` : ''}</span><span class="muted small t">${dur(x.ms)}</span><span class="nb">${x.got} ${T('из', 'iš')} ${x.pts}</span></summary>
+        <div class="in"><p class="muted small">${T('Время на задание: ', 'Laikas užduočiai: ')}${dur(x.ms)}</p>${q ? review(q, x, full) : `<p>${T('Ответ', 'Atsakymas')}: <b class="${full ? 'ok-t' : 'no-t'}" lang="lt">${esc(x.given || T('нет ответа', 'atsakymo nėra'))}</b></p>${full ? '' : `<p>${T('Верно', 'Teisingai')}: <b class="ok-t" lang="lt">${esc(x.right)}</b></p>`}`}</div></details>`;
     }).join('');
-    return `<div class="stack">${parts ? parts.head : ''}<div><h1>${SUBJ[a.subject].name}: ${a.got} из ${a.max}</h1>
-      <p class="muted">${new Date(a.start).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })} · ${MODE[a.mode].name} · ${a.mode === 'topic' ? '' : (a.variant ? 'вариант ' + a.variant : 'новые числа') + ' · '}${STATUS[a.status]}</p></div>
-      <div class="tiles"><div class="tile"><div class="big">${pct(a.got, a.max)}%</div><span>результат</span></div>
-        <div class="tile"><div class="big">${scored.filter(x => x.got === x.pts).length} из ${scored.length}</div><span>заданий верно</span></div>
-        <div class="tile"><div class="big">${dur(a.ms)}</div><span>всего времени</span></div></div>
+    return `<div class="stack">${parts ? parts.head : ''}<div><h1>${SUBJ[a.subject].name}: ${a.got} ${T('из', 'iš')} ${a.max}</h1>
+      <p class="muted">${new Date(a.start).toLocaleString(T.locale, { dateStyle: 'long', timeStyle: 'short' })} · ${MODE[a.mode].name} · ${a.mode === 'topic' ? '' : (a.variant ? T('вариант ' + a.variant, a.variant + ' variantas') : T('новые числа', 'nauji skaičiai')) + ' · '}${STATUS[a.status]}</p></div>
+      <div class="tiles"><div class="tile"><div class="big">${pct(a.got, a.max)}%</div><span>${T('результат', 'rezultatas')}</span></div>
+        <div class="tile"><div class="big">${scored.filter(x => x.got === x.pts).length} ${T('из', 'iš')} ${scored.length}</div><span>${T('заданий верно', 'užduočių teisingai')}</span></div>
+        <div class="tile"><div class="big">${dur(a.ms)}</div><span>${T('всего времени', 'visas laikas')}</span></div></div>
       ${fixBox}
-      <section class="card"><h2>По разделам</h2>${meterTable(areas.map(k => { const l = scored.filter(x => x.area === k); return { name: AREA[k], got: l.reduce((t, x) => t + x.got, 0), max: l.reduce((t, x) => t + x.pts, 0), ms: l.reduce((t, x) => t + x.ms, 0) }; }), 'Раздел', 'Время')}</section>
-      <section class="card"><h2>Все задания</h2><p class="muted small">Время идёт, пока задание открыто и не проверено. Чтение текста считается отдельно.</p>${rows}</section>
-      ${parts ? parts.foot : `<div class="row"><a class="btn main" style="text-decoration:none" href="#home">К тестам</a>${extra(a.mode) ? '' : `<button class="btn" data-act="again" data-id="${esc(a.id)}">Пройти этот вариант ещё раз</button>`}</div>`}</div>`;
+      <section class="card"><h2>${T('По разделам', 'Pagal sritis')}</h2>${meterTable(areas.map(k => { const l = scored.filter(x => x.area === k); return { name: AREA[k], got: l.reduce((t, x) => t + x.got, 0), max: l.reduce((t, x) => t + x.pts, 0), ms: l.reduce((t, x) => t + x.ms, 0) }; }), T('Раздел', 'Sritis'), T('Время', 'Laikas'))}</section>
+      <section class="card"><h2>${T('Все задания', 'Visos užduotys')}</h2><p class="muted small">${T('Время идёт, пока задание открыто и не проверено. Чтение текста считается отдельно.', 'Laikas skaičiuojamas, kol užduotis atversta ir nepatikrinta. Teksto skaitymas skaičiuojamas atskirai.')}</p>${rows}</section>
+      ${parts ? parts.foot : `<div class="row"><a class="btn main" style="text-decoration:none" href="#home">${T('К тестам', 'Į testus')}</a>${extra(a.mode) ? '' : `<button class="btn" data-act="again" data-id="${esc(a.id)}">${T('Пройти этот вариант ещё раз', 'Spręsti šį variantą dar kartą')}</button>`}</div>`}</div>`;
   }
-  const meterTable = (rows, head, timeHead) => `<div class="scroll"><table><thead><tr><th>${head}</th><th>Баллы</th><th class="n">%</th><th class="n">${timeHead}</th></tr></thead><tbody>${rows.map(r =>
+  const meterTable = (rows, head, timeHead) => `<div class="scroll"><table><thead><tr><th>${head}</th><th>${T('Баллы', 'Taškai')}</th><th class="n">%</th><th class="n">${timeHead}</th></tr></thead><tbody>${rows.map(r =>
     `<tr><td>${esc(r.name)}</td><td><div class="meter"><i style="width:${pct(r.got, r.max)}%"></i></div></td><td class="n">${pct(r.got, r.max)}</td><td class="n">${dur(r.ms)}</td></tr>`).join('')}</tbody></table></div>`;
 
   /* ---------- history ---------- */
   function viewHistory() {
     const all = history_().slice().sort((a, b) => b.start - a.start);
-    app.innerHTML = `<div class="stack"><h1>История</h1>
-      ${all.length ? `<div class="card scroll"><table><thead><tr><th>Когда</th><th>Предмет</th><th>Режим</th><th>Вариант</th><th class="n">Баллы</th><th class="n">%</th><th class="n">Время</th><th></th></tr></thead><tbody>${all.map(a =>
-        `<tr><td class="nb"><a href="#result/${esc(a.id)}">${new Date(a.start).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</a></td><td>${SUBJ[a.subject].name}</td><td>${MODE[a.mode].name}${a.status === 'done' ? '' : ` <span class="muted small">(${STATUS[a.status]})</span>`}</td><td>${a.mode === 'topic' ? '–' : a.variant || 'новые числа'}</td><td class="n">${a.got} из ${a.max}</td><td class="n">${pct(a.got, a.max)}</td><td class="n">${dur(a.ms)}</td><td class="n"><button class="link small" data-act="del" data-id="${esc(a.id)}">Удалить</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="card">Пока пусто. Первая попытка появится здесь сразу после теста.</p>'}
-      <section class="card"><h2>Копия истории</h2><p>История хранится в этом браузере на этом компьютере. Если очистить данные браузера, она пропадёт, поэтому иногда скачивайте копию.</p>
-      <div class="row"><button class="btn" data-act="export" ${all.length ? '' : 'disabled'}>Скачать копию</button><label class="btn">Загрузить копию<input type="file" id="imp" accept="application/json,.json" hidden></label></div></section></div>`;
+    app.innerHTML = `<div class="stack"><h1>${T('История', 'Istorija')}</h1>
+      ${all.length ? `<div class="card scroll"><table><thead><tr><th>${T('Когда', 'Kada')}</th><th>${T('Предмет', 'Dalykas')}</th><th>${T('Режим', 'Režimas')}</th><th>${T('Вариант', 'Variantas')}</th><th class="n">${T('Баллы', 'Taškai')}</th><th class="n">%</th><th class="n">${T('Время', 'Laikas')}</th><th></th></tr></thead><tbody>${all.map(a =>
+        `<tr><td class="nb"><a href="#result/${esc(a.id)}">${new Date(a.start).toLocaleString(T.locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</a></td><td>${SUBJ[a.subject].name}</td><td>${MODE[a.mode].name}${a.status === 'done' ? '' : ` <span class="muted small">(${STATUS[a.status]})</span>`}</td><td>${a.mode === 'topic' ? '–' : a.variant || T('новые числа', 'nauji skaičiai')}</td><td class="n">${a.got} ${T('из', 'iš')} ${a.max}</td><td class="n">${pct(a.got, a.max)}</td><td class="n">${dur(a.ms)}</td><td class="n"><button class="link small" data-act="del" data-id="${esc(a.id)}">${T('Удалить', 'Ištrinti')}</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="card">${T('Пока пусто. Первая попытка появится здесь сразу после теста.', 'Kol kas tuščia. Pirmas bandymas čia atsiras iškart po testo.')}</p>`}
+      <section class="card"><h2>${T('Копия истории', 'Istorijos kopija')}</h2><p>${T('История хранится в этом браузере на этом компьютере. Если очистить данные браузера, она пропадёт, поэтому иногда скачивайте копию.', 'Istorija saugoma šioje naršyklėje, šiame kompiuteryje. Išvalius naršyklės duomenis ji dings, todėl kartais atsisiųskite kopiją.')}</p>
+      <div class="row"><button class="btn" data-act="export" ${all.length ? '' : 'disabled'}>${T('Скачать копию', 'Atsisiųsti kopiją')}</button><label class="btn">${T('Загрузить копию', 'Įkelti kopiją')}<input type="file" id="imp" accept="application/json,.json" hidden></label></div></section></div>`;
   }
   const valid = a => a && typeof a.id === 'string' && SUBJ[a.subject] && MODE[a.mode] && STATUS[a.status] &&
     ['start', 'ms', 'got', 'max', 'seed', 'variant'].every(k => Number.isFinite(a[k])) && Array.isArray(a.items) &&
@@ -522,15 +524,16 @@
   async function doImport(file) {
     let list;
     try { list = JSON.parse(await file.text()); } catch { list = null; }
-    if (!Array.isArray(list)) return alert('Это не файл истории.');
+    if (!Array.isArray(list)) return alert(T('Это не файл истории.', 'Tai ne istorijos failas.'));
     const all = history_(), have = new Set(all.map(a => a.id));
     const add = list.filter(a => valid(a) && !have.has(a.id));
     store(KEY, all.concat(add));
-    alert(`Добавлено попыток: ${add.length}.`);
+    alert(T(`Добавлено попыток: ${add.length}.`, `Pridėta bandymų: ${add.length}.`));
     viewHistory();
   }
 
   /* ---------- statistics ---------- */
+  const tries = n => T(plural(n, 'попытка', 'попытки', 'попыток'), plural(n, 'bandymas', 'bandymai', 'bandymų'));
   let fMode = 'all', fSubj = 'all';
   function viewStats() {
     const list = history_().filter(a => (fMode === 'all' || a.mode === fMode) && (fSubj === 'all' || a.subject === fSubj));
@@ -551,20 +554,20 @@
     }
     const weak = Object.values(topics).map(t => ({ ...t, ms: t.sum / t.n })).sort((a, b) => a.got / a.max - b.got / b.max || b.ms - a.ms);
     const opt = (o, v) => o.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('');
-    app.innerHTML = `<div class="stack"><h1>Статистика</h1>
-      <div class="filters"><label>Предмет <select data-flt="s">${opt([['all', 'все'], ['math', 'Математика'], ['lit', 'Литовский']], fSubj)}</select></label>
-        <label>Режим <select data-flt="m">${opt([['all', 'все'], ...Object.entries(MODE).map(([k, m]) => [k, m.name])], fMode)}</select></label></div>
-      ${list.length ? `<div class="tiles"><div class="tile"><div class="big">${list.length}</div><span>${plural(list.length, 'попытка', 'попытки', 'попыток')}</span></div>
-        <div class="tile"><div class="big">${show(avg(full))}</div><span>средний результат</span></div>
-        <div class="tile"><div class="big">${show(full.length ? Math.max(...full.map(a => pct(a.got, a.max))) : null)}</div><span>лучший результат</span></div>
-        <div class="tile"><div class="big">${dur(list.reduce((t, a) => t + a.ms, 0))}</div><span>всего за тестами</span></div></div>
-      <section class="card"><h2>Средний результат по дням, %</h2><div class="scroll">${lineChart(rows)}</div></section>
-      <section class="card"><h2>Время за тестами по дням, минуты</h2><div class="scroll">${timeChart(rows)}</div></section>
-      <section class="card"><h2>По дням</h2><div class="scroll"><table><thead><tr><th>День</th><th class="n">Попыток</th><th class="n">Математика</th><th class="n">Литовский</th><th class="n">Лучший</th><th class="n">Время</th></tr></thead><tbody>${rows.slice().reverse().map(r =>
-        `<tr><td>${dayRu(r.d)}</td><td class="n">${r.n}</td><td class="n">${show(r.math)}</td><td class="n">${show(r.lit)}</td><td class="n">${show(r.best)}</td><td class="n">${dur(r.ms)}</td></tr>`).join('')}</tbody></table></div><p class="muted small">Прерванные попытки входят в число попыток и время, но не в средний результат.</p></section>
-      <section class="card"><h2>По темам, сначала слабые</h2>${meterTable(weak, 'Тема', 'В среднем на задание')}</section>` : '<p class="card">Здесь появятся графики, когда будет хотя бы одна попытка.</p>'}</div>`;
+    app.innerHTML = `<div class="stack"><h1>${T('Статистика', 'Statistika')}</h1>
+      <div class="filters"><label>${T('Предмет', 'Dalykas')} <select data-flt="s">${opt([['all', T('все', 'visi')], ['math', SUBJ.math.name], ['lit', SUBJ.lit.name]], fSubj)}</select></label>
+        <label>${T('Режим', 'Režimas')} <select data-flt="m">${opt([['all', T('все', 'visi')], ...Object.entries(MODE).map(([k, m]) => [k, m.name])], fMode)}</select></label></div>
+      ${list.length ? `<div class="tiles"><div class="tile"><div class="big">${list.length}</div><span>${tries(list.length)}</span></div>
+        <div class="tile"><div class="big">${show(avg(full))}</div><span>${T('средний результат', 'vidutinis rezultatas')}</span></div>
+        <div class="tile"><div class="big">${show(full.length ? Math.max(...full.map(a => pct(a.got, a.max))) : null)}</div><span>${T('лучший результат', 'geriausias rezultatas')}</span></div>
+        <div class="tile"><div class="big">${dur(list.reduce((t, a) => t + a.ms, 0))}</div><span>${T('всего за тестами', 'iš viso prie testų')}</span></div></div>
+      <section class="card"><h2>${T('Средний результат по дням, %', 'Vidutinis dienos rezultatas, %')}</h2><div class="scroll">${lineChart(rows)}</div></section>
+      <section class="card"><h2>${T('Время за тестами по дням, минуты', 'Laikas prie testų pagal dienas, minutės')}</h2><div class="scroll">${timeChart(rows)}</div></section>
+      <section class="card"><h2>${T('По дням', 'Pagal dienas')}</h2><div class="scroll"><table><thead><tr><th>${T('День', 'Diena')}</th><th class="n">${T('Попыток', 'Bandymų')}</th><th class="n">${T('Математика', 'Matematika')}</th><th class="n">${T('Литовский', 'Lietuvių kalba')}</th><th class="n">${T('Лучший', 'Geriausias')}</th><th class="n">${T('Время', 'Laikas')}</th></tr></thead><tbody>${rows.slice().reverse().map(r =>
+        `<tr><td>${dayText(r.d)}</td><td class="n">${r.n}</td><td class="n">${show(r.math)}</td><td class="n">${show(r.lit)}</td><td class="n">${show(r.best)}</td><td class="n">${dur(r.ms)}</td></tr>`).join('')}</tbody></table></div><p class="muted small">${T('Прерванные попытки входят в число попыток и время, но не в средний результат.', 'Nutraukti bandymai įskaičiuojami į bandymų skaičių ir laiką, bet ne į vidutinį rezultatą.')}</p></section>
+      <section class="card"><h2>${T('По темам, сначала слабые', 'Pagal temas, pirmiausia silpnos')}</h2>${meterTable(weak, T('Тема', 'Tema'), T('В среднем на задание', 'Vidutiniškai užduočiai'))}</section>` : `<p class="card">${T('Здесь появятся графики, когда будет хотя бы одна попытка.', 'Grafikai čia atsiras po pirmo bandymo.')}</p>`}</div>`;
   }
-  const W = 960, H = 260, L = 44, Rr = 70, T = 14, B = 32;
+  const W = 960, H = 260, L = 44, Rr = 70, Top = 14, B = 32;
   function xScale(rows) {
     const t = rows.map(r => +new Date(r.d)), a = t[0], z = t[t.length - 1];
     return i => a === z ? (L + W - Rr) / 2 : L + 24 + (t[i] - a) / (z - a) * (W - L - Rr - 48);
@@ -572,15 +575,15 @@
   function frame(rows, x, ticks, y) {
     const step = Math.ceil(rows.length / 8);
     return ticks.map(v => `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
-      rows.map((r, i) => (rows.length - 1 - i) % step ? '' : `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dayRu(r.d).slice(0, 5)}</text>`).join('');
+      rows.map((r, i) => (rows.length - 1 - i) % step ? '' : `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dayShort(r.d)}</text>`).join('');
   }
   const hits = (rows, x, label) => rows.map((r, i) => {
     const a = i ? (x(i - 1) + x(i)) / 2 : L, b = i < rows.length - 1 ? (x(i) + x(i + 1)) / 2 : W - Rr;
     return `<rect class="hit" x="${a}" y="0" width="${Math.max(1, b - a)}" height="${H}" data-tip="${esc(label(r))}"/>`;
   }).join('');
   function lineChart(rows) {
-    const x = xScale(rows), y = v => T + (H - T - B) * (1 - v / 100), keys = ['math', 'lit'].filter(k => rows.some(r => r[k] !== null));
-    if (!keys.length) return '<p class="muted">Пока нет законченных попыток.</p>';
+    const x = xScale(rows), y = v => Top + (H - Top - B) * (1 - v / 100), keys = ['math', 'lit'].filter(k => rows.some(r => r[k] !== null));
+    if (!keys.length) return `<p class="muted">${T('Пока нет законченных попыток.', 'Baigtų bandymų dar nėra.')}</p>`;
     const ends = keys.map(k => { const i = rows.findLastIndex(r => r[k] !== null); return { k, x: x(i), y: y(rows[i][k]), v: rows[i][k] }; });
     if (ends.length === 2 && Math.abs(ends[0].y - ends[1].y) < 16 && Math.abs(ends[0].x - ends[1].x) < 60) { const [a, b] = ends[0].y <= ends[1].y ? ends : [ends[1], ends[0]]; a.ly = a.y - 8; b.ly = b.y + 10; }
     const marks = keys.map(k => {
@@ -589,18 +592,18 @@
         p.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="${SUBJ[k].color}" stroke="var(--card)" stroke-width="2"/>`).join('');
     }).join('');
     return `${keys.length > 1 ? `<div class="key">${keys.map(k => `<span><i style="background:${SUBJ[k].color}"></i>${SUBJ[k].name}</span>`).join('')}</div>` : `<p class="muted small">${SUBJ[keys[0]].name}</p>`}
-      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Средний результат по дням, данные в таблице ниже">${frame(rows, x, [0, 25, 50, 75, 100], y)}${marks}
+      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Средний результат по дням, данные в таблице ниже', 'Vidutinis dienos rezultatas, duomenys lentelėje žemiau')}">${frame(rows, x, [0, 25, 50, 75, 100], y)}${marks}
       ${ends.map(e => `<text x="${e.x + 10}" y="${(e.ly ?? e.y) + 4}">${e.v}%</text>`).join('')}
-      ${hits(rows, x, r => `${dayRu(r.d)}\n${keys.filter(k => r[k] !== null).map(k => `${SUBJ[k].name}: ${r[k]}%`).join('\n') || 'нет законченных'}`)}</svg>`;
+      ${hits(rows, x, r => `${dayText(r.d)}\n${keys.filter(k => r[k] !== null).map(k => `${SUBJ[k].name}: ${r[k]}%`).join('\n') || T('нет законченных', 'baigtų nėra')}`)}</svg>`;
   }
   function timeChart(rows) {
     const m = rows.map(r => r.ms / 60000), max = Math.max(...m), step = [1, 5, 10, 15, 30, 60, 120].find(s => max / s <= 4) || 240;
-    const top = Math.max(step, Math.ceil(max / step) * step), y = v => T + (H - T - B) * (1 - v / top), x = xScale(rows);
+    const top = Math.max(step, Math.ceil(max / step) * step), y = v => Top + (H - Top - B) * (1 - v / top), x = xScale(rows);
     const gap = rows.length > 1 ? Math.min(...rows.slice(1).map((_, i) => x(i + 1) - x(i))) : 60, w = Math.max(3, Math.min(24, gap - 2));
     const ticks = Array.from({ length: top / step + 1 }, (_, i) => i * step);
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Минуты за тестами по дням, данные в таблице ниже">${frame(rows, x, ticks, y)}
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Минуты за тестами по дням, данные в таблице ниже', 'Minutės prie testų pagal dienas, duomenys lentelėje žemiau')}">${frame(rows, x, ticks, y)}
       ${m.map((v, i) => { const h = y(0) - y(v), r = Math.min(4, h, w / 2), a = x(i) - w / 2; return h < 0.5 ? '' : `<path d="M${a} ${y(0)} V${y(v) + r} q0 ${-r} ${r} ${-r} h${w - 2 * r} q${r} 0 ${r} ${r} V${y(0)} z" fill="var(--accent)"/>`; }).join('')}
-      ${hits(rows, x, r => `${dayRu(r.d)}\n${dur(r.ms)}, ${r.n} ${plural(r.n, 'попытка', 'попытки', 'попыток')}`)}</svg>`;
+      ${hits(rows, x, r => `${dayText(r.d)}\n${dur(r.ms)}, ${r.n} ${tries(r.n)}`)}</svg>`;
   }
 
   /* ---------- events ---------- */
@@ -660,7 +663,7 @@
     if (d.act === 'topics') return startTopics(d.k);
     if (d.act === 'fix') { const a = history_().find(x => x.id === d.id); if (a) startFix(a); }
     if (d.act === 'again') { const a = history_().find(x => x.id === d.id); start(a.subject, a.mode, a.variant); }
-    if (d.act === 'del' && confirm('Удалить эту попытку из истории? Вернуть её будет нельзя.')) { store(KEY, history_().filter(a => a.id !== d.id)); viewHistory(); }
+    if (d.act === 'del' && confirm(T('Удалить эту попытку из истории? Вернуть её будет нельзя.', 'Ištrinti šį bandymą iš istorijos? Jo sugrąžinti nebus galima.'))) { store(KEY, history_().filter(a => a.id !== d.id)); viewHistory(); }
   });
   /* mouse work: drag cards and digits, pull lines */
   let drag = null, moved = false, aim = null;
