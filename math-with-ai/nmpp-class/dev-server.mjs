@@ -1,5 +1,6 @@
 // Local copy of the site plus a small imitation of the Supabase calls it makes.
 // Every call runs in a real Postgres under the real role, so the access rules are really tested.
+// With SUPABASE_URL and SUPABASE_KEY set, only the site is served and it talks to that project instead.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -59,7 +60,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (/^\/(rest|auth)\//.test(url.pathname)) return await api(req, res, url);
-    if (url.pathname === '/config.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(`window.NMPP_CLASS = { url: location.origin, key: 'local' };`); }
+    if (url.pathname === '/config.js') { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end(process.env.SUPABASE_URL ? `window.NMPP_CLASS = ${JSON.stringify({ url: process.env.SUPABASE_URL, key: process.env.SUPABASE_KEY })};` : `window.NMPP_CLASS = { url: location.origin, key: 'local' };`); }
     const file = path.join(SITE, path.normalize(url.pathname === '/' ? '/index.html' : url.pathname));
     if (!file.startsWith(SITE + path.sep)) throw new Error('outside');
     const data = await readFile(file);

@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-export const BASE = process.env.BASE || 'http://localhost:8130';
+export const BASE = process.env.SUPABASE_URL || 'http://localhost:8130';
 const post = async (url, body, token) => {
-  const r = await fetch(BASE + url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'local', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
+  const r = await fetch(BASE + url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: process.env.SUPABASE_KEY || 'local', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
   const text = await r.text(), json = text ? JSON.parse(text) : null;
   if (!r.ok) throw Object.assign(new Error(json?.message || json?.msg), { status: r.status });
   return json;
